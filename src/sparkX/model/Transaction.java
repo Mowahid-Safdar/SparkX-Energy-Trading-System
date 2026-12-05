@@ -13,6 +13,7 @@ public class Transaction {
     private final double pricePerUnit;
     private final double totalAmount;
     private final LocalDateTime transactionDate;
+    private final TransactionStatus status = TransactionStatus.COMPLETED;
 
     // Normal transaction constructor
     public Transaction(
@@ -101,5 +102,9 @@ public class Transaction {
 
     public LocalDateTime getTransactionDate() {
         return transactionDate;
+    }
+
+    public TransactionStatus getStatus() {
+        return status;
     }
 }

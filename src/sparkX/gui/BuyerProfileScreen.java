@@ -16,34 +16,34 @@ public class BuyerProfileScreen extends JFrame {
     private JTextField requiredUnitsField;
     private JTextField maxPriceField;
 
-    private Color backgroundColor = new Color(16, 20, 24);
-    private Color panelColor = new Color(27, 35, 43);
-    private Color blueColor = new Color(49, 139, 255);
-    private Color textColor = new Color(241, 245, 249);
-    private Color mutedColor = new Color(154, 168, 181);
+    private Color backgroundColor = new Color(16, 28, 41);
+    private Color panelColor = new Color(23, 43, 56);
+    private Color blueColor = new Color(53, 184, 197);
+    private Color textColor = new Color(234, 241, 245);
+    private Color mutedColor = new Color(166, 184, 194);
 
-    public BuyerProfileScreen(Buyer buyer, MarketplaceData marketplaceData) {
+    public BuyerProfileScreen(
+            Buyer buyer,
+            MarketplaceData marketplaceData) {
 
         this.buyer = buyer;
         this.marketplaceData = marketplaceData;
 
         setTitle("SparkX - Buyer Profile Setup");
-        setSize(550, 620);
+        setSize(640, 700);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
-        setResizable(false);
+        setResizable(true);
 
         getContentPane().setBackground(backgroundColor);
+        setLayout(new GridBagLayout());
 
-        JPanel mainPanel = new JPanel(new GridBagLayout());
-        mainPanel.setBackground(backgroundColor);
-
+        // Main form panel
         JPanel formPanel = new JPanel();
         formPanel.setBackground(panelColor);
-        formPanel.setPreferredSize(new Dimension(420, 500));
-
+        formPanel.setPreferredSize(new Dimension(460, 550));
         formPanel.setBorder(
-            BorderFactory.createEmptyBorder(30, 35, 30, 35)
+            BorderFactory.createEmptyBorder(30, 40, 30, 40)
         );
 
         formPanel.setLayout(
@@ -51,27 +51,24 @@ public class BuyerProfileScreen extends JFrame {
         );
 
         // TITLE
-
         JLabel titleLabel = new JLabel("Buyer Profile");
-        titleLabel.setFont(new Font("Arial", Font.BOLD, 26));
+        titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 26));
         titleLabel.setForeground(textColor);
         titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         JLabel subtitleLabel = new JLabel(
             "Configure your energy requirements"
         );
-
-        subtitleLabel.setFont(new Font("Arial", Font.PLAIN, 13));
+        subtitleLabel.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         subtitleLabel.setForeground(mutedColor);
         subtitleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         formPanel.add(titleLabel);
         formPanel.add(Box.createVerticalStrut(8));
         formPanel.add(subtitleLabel);
-        formPanel.add(Box.createVerticalStrut(30));
+        formPanel.add(Box.createVerticalStrut(35));
 
         // CONSUMER TYPE
-
         formPanel.add(createLabel("Consumer Type"));
 
         String[] consumerTypes = {
@@ -85,41 +82,40 @@ public class BuyerProfileScreen extends JFrame {
             "Other"
         };
 
-        consumerTypeComboBox = new JComboBox<String>(consumerTypes);
+        consumerTypeComboBox =
+            new JComboBox<String>(consumerTypes);
+
         styleComboBox(consumerTypeComboBox);
 
         formPanel.add(consumerTypeComboBox);
-        formPanel.add(Box.createVerticalStrut(20));
+        formPanel.add(Box.createVerticalStrut(22));
 
         // REQUIRED UNITS
-
         formPanel.add(createLabel("Required Units"));
 
         requiredUnitsField = createTextField();
         formPanel.add(requiredUnitsField);
-        formPanel.add(Box.createVerticalStrut(20));
+        formPanel.add(Box.createVerticalStrut(22));
 
         // MAXIMUM PRICE
-
-        formPanel.add(createLabel("Maximum Price Per Unit (Rs.)"));
+        formPanel.add(
+            createLabel("Maximum Price Per Unit (Rs.)")
+        );
 
         maxPriceField = createTextField();
         formPanel.add(maxPriceField);
         formPanel.add(Box.createVerticalStrut(35));
 
         // SAVE BUTTON
-
         JButton saveButton = new JButton("SAVE PROFILE");
 
-        saveButton.setFont(new Font("Arial", Font.BOLD, 14));
+        saveButton.setFont(new Font("Segoe UI", Font.BOLD, 14));
         saveButton.setBackground(blueColor);
         saveButton.setForeground(Color.WHITE);
         saveButton.setFocusPainted(false);
         saveButton.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        saveButton.setMaximumSize(
-            new Dimension(Integer.MAX_VALUE, 45)
-        );
+        saveButton.setMaximumSize(new Dimension(300, 45));
+        saveButton.setPreferredSize(new Dimension(300, 45));
 
         saveButton.addActionListener(e -> saveProfile());
 
@@ -127,10 +123,9 @@ public class BuyerProfileScreen extends JFrame {
         formPanel.add(Box.createVerticalStrut(12));
 
         // CANCEL BUTTON
-
         JButton cancelButton = new JButton("Cancel");
 
-        cancelButton.setFont(new Font("Arial", Font.PLAIN, 13));
+        cancelButton.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         cancelButton.setForeground(mutedColor);
         cancelButton.setBackground(panelColor);
         cancelButton.setBorderPainted(false);
@@ -141,31 +136,41 @@ public class BuyerProfileScreen extends JFrame {
 
         formPanel.add(cancelButton);
 
-        mainPanel.add(formPanel);
-        add(mainPanel);
+        // Center the complete form panel
+        GridBagConstraints constraints = new GridBagConstraints();
+        constraints.gridx = 0;
+        constraints.gridy = 0;
+        constraints.anchor = GridBagConstraints.CENTER;
+        constraints.weightx = 1.0;
+        constraints.weighty = 1.0;
+
+        add(formPanel, constraints);
 
         loadExistingProfile();
 
+        SparkXTheme.apply(this);
+
         setVisible(true);
+        SparkXTheme.maximize(this);
     }
 
-    // Creates form labels
+    // Creates centered form labels
     private JLabel createLabel(String text) {
 
         JLabel label = new JLabel(text);
-        label.setFont(new Font("Arial", Font.BOLD, 13));
+        label.setFont(new Font("Segoe UI", Font.BOLD, 13));
         label.setForeground(textColor);
-        label.setAlignmentX(Component.LEFT_ALIGNMENT);
+        label.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         return label;
     }
 
-    // Creates text fields
+    // Creates centered text fields
     private JTextField createTextField() {
 
         JTextField field = new JTextField();
 
-        field.setFont(new Font("Arial", Font.PLAIN, 14));
+        field.setFont(new Font("Segoe UI", Font.PLAIN, 14));
         field.setBackground(backgroundColor);
         field.setForeground(textColor);
         field.setCaretColor(textColor);
@@ -177,27 +182,23 @@ public class BuyerProfileScreen extends JFrame {
             )
         );
 
-        field.setMaximumSize(
-            new Dimension(Integer.MAX_VALUE, 42)
-        );
-
-        field.setAlignmentX(Component.LEFT_ALIGNMENT);
+        field.setPreferredSize(new Dimension(300, 42));
+        field.setMaximumSize(new Dimension(300, 42));
+        field.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         return field;
     }
 
-    // Styles consumer type selection
+    // Styles and centers consumer type selection
     private void styleComboBox(JComboBox<String> comboBox) {
 
-        comboBox.setFont(new Font("Arial", Font.PLAIN, 14));
+        comboBox.setFont(new Font("Segoe UI", Font.PLAIN, 14));
         comboBox.setBackground(backgroundColor);
         comboBox.setForeground(textColor);
 
-        comboBox.setMaximumSize(
-            new Dimension(Integer.MAX_VALUE, 42)
-        );
-
-        comboBox.setAlignmentX(Component.LEFT_ALIGNMENT);
+        comboBox.setPreferredSize(new Dimension(300, 42));
+        comboBox.setMaximumSize(new Dimension(300, 42));
+        comboBox.setAlignmentX(Component.CENTER_ALIGNMENT);
     }
 
     // Loads existing buyer profile information

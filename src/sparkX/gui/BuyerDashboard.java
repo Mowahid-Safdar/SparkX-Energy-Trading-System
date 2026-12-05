@@ -2,11 +2,17 @@ package sparkX.gui;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.filechooser.FileNameExtensionFilter;
 
 import java.awt.*;
-import java.awt.event.WindowAdapter;
-import java.awt.event.WindowEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
 import java.time.format.DateTimeFormatter;
+
+import javax.imageio.ImageIO;
 
 import sparkX.ai.GroqService;
 import sparkX.data.MarketplaceData;
@@ -19,21 +25,19 @@ public class BuyerDashboard extends JFrame {
     private MarketplaceData marketplaceData;
     private Buyer buyer;
 
-    private final Color backgroundColor = new Color(16, 20, 24);
-    private final Color panelColor = new Color(27, 35, 43);
-    private final Color blueColor = new Color(49, 139, 255);
-    private final Color textColor = new Color(241, 245, 249);
-    private final Color mutedColor = new Color(154, 168, 181);
+    private final Color backgroundColor = new Color(16, 28, 41);
+    private final Color panelColor = new Color(23, 43, 56);
+    private final Color blueColor = new Color(53, 184, 197);
+    private final Color textColor = new Color(234, 241, 245);
+    private final Color mutedColor = new Color(166, 184, 194);
 
     private JPanel mainPanel;
-
     private JTable offersTable;
     private EnergyOffer[] displayedOffers;
     private int displayedOfferCount;
 
     private JTextArea advisorOutput;
     private JButton advisorButton;
-
     private GroqService groqService;
 
     public BuyerDashboard(
@@ -46,7 +50,8 @@ public class BuyerDashboard extends JFrame {
         groqService = new GroqService();
 
         setTitle("SparkX - Buyer Dashboard");
-        setSize(1250, 850);
+        setJMenuBar(SparkXMenuBar.create(this, marketplaceData));
+        setSize(1350, 900);
         setMinimumSize(new Dimension(1100, 750));
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
@@ -57,30 +62,19 @@ public class BuyerDashboard extends JFrame {
 
         // HEADER
         JPanel headerPanel = new JPanel(new BorderLayout());
-
         headerPanel.setBackground(panelColor);
         headerPanel.setBorder(
             BorderFactory.createEmptyBorder(20, 30, 20, 30)
         );
 
-        JLabel titleLabel = new JLabel(
-            "SparkX | Buyer Dashboard"
-        );
-
-        titleLabel.setFont(
-            new Font("Arial", Font.BOLD, 24)
-        );
-
+        JLabel titleLabel = new JLabel("SparkX | Buyer Dashboard");
+        titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 24));
         titleLabel.setForeground(blueColor);
 
         JLabel welcomeLabel = new JLabel(
             "Welcome, " + buyer.getFullName()
         );
-
-        welcomeLabel.setFont(
-            new Font("Arial", Font.PLAIN, 15)
-        );
-
+        welcomeLabel.setFont(new Font("Segoe UI", Font.PLAIN, 15));
         welcomeLabel.setForeground(textColor);
 
         headerPanel.add(titleLabel, BorderLayout.WEST);
@@ -90,7 +84,6 @@ public class BuyerDashboard extends JFrame {
 
         // MAIN CONTENT
         mainPanel = new JPanel(new BorderLayout());
-
         mainPanel.setBackground(backgroundColor);
         mainPanel.setBorder(
             BorderFactory.createEmptyBorder(15, 30, 15, 30)
@@ -100,42 +93,33 @@ public class BuyerDashboard extends JFrame {
 
         // FOOTER
         JPanel footerPanel = new JPanel(
-            new FlowLayout(FlowLayout.RIGHT, 12, 12)
+            new FlowLayout(FlowLayout.CENTER, 12, 12)
         );
-
         footerPanel.setBackground(backgroundColor);
 
         JButton purchaseButton =
-            new JButton("Purchase Selected Offer");
-
+            new RoundedButton("Purchase Selected Offer");
         styleButton(purchaseButton, blueColor, Color.WHITE);
-
         purchaseButton.addActionListener(
             e -> purchaseSelectedOffer()
         );
 
         JButton refreshButton =
-            new JButton("Refresh Marketplace");
-
+            new RoundedButton("Refresh Marketplace");
         styleButton(refreshButton, panelColor, textColor);
-
         refreshButton.addActionListener(
             e -> refreshDashboard()
         );
 
         JButton configureButton =
-            new JButton("Configure Profile");
-
+            new RoundedButton("Configure Profile");
         styleButton(configureButton, panelColor, textColor);
-
         configureButton.addActionListener(
             e -> openProfileScreen()
         );
 
-        JButton logoutButton = new JButton("Logout");
-
+        JButton logoutButton = new RoundedButton("Logout");
         styleButton(logoutButton, panelColor, textColor);
-
         logoutButton.addActionListener(e -> {
             new WelcomeScreen(marketplaceData);
             dispose();
@@ -148,12 +132,15 @@ public class BuyerDashboard extends JFrame {
 
         add(footerPanel, BorderLayout.SOUTH);
 
+        SparkXTheme.apply(this);
+
         refreshDashboard();
 
         setVisible(true);
+
+        SparkXTheme.maximize(this);
     }
 
-    // Common button styling
     private void styleButton(
             JButton button,
             Color background,
@@ -162,13 +149,23 @@ public class BuyerDashboard extends JFrame {
         button.setBackground(background);
         button.setForeground(foreground);
         button.setFocusPainted(false);
-        button.setFont(new Font("Arial", Font.BOLD, 12));
+        button.setContentAreaFilled(false);
+        button.setOpaque(false);
+        button.setBorderPainted(false);
+
+        button.setBorder(
+            BorderFactory.createEmptyBorder(10, 20, 10, 20)
+        );
+
+        button.setFont(
+            new Font("Segoe UI", Font.BOLD, 12)
+        );
+
         button.setCursor(
             Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
         );
     }
 
-    // Opens buyer profile configuration
     private void openProfileScreen() {
 
         setEnabled(false);
@@ -177,13 +174,13 @@ public class BuyerDashboard extends JFrame {
             new BuyerProfileScreen(buyer, marketplaceData);
 
         profileScreen.addWindowListener(
-            new WindowAdapter() {
+            new java.awt.event.WindowAdapter() {
 
                 @Override
-                public void windowClosed(WindowEvent e) {
+                public void windowClosed(
+                        java.awt.event.WindowEvent e) {
 
                     refreshDashboard();
-
                     setEnabled(true);
                     toFront();
                 }
@@ -191,135 +188,307 @@ public class BuyerDashboard extends JFrame {
         );
     }
 
-    // Refreshes dashboard information
+    // REFRESH DASHBOARD
     private void refreshDashboard() {
 
         mainPanel.removeAll();
 
         JPanel contentPanel = new JPanel();
-
         contentPanel.setBackground(backgroundColor);
         contentPanel.setLayout(
             new BoxLayout(contentPanel, BoxLayout.Y_AXIS)
         );
 
-        JLabel overviewLabel =
-            new JLabel("Your Overview");
+        // DASHBOARD SECTIONS
+        CardLayout sectionLayout = new CardLayout();
+        JPanel sectionCards = new JPanel(sectionLayout);
+        sectionCards.setBackground(panelColor);
 
-        overviewLabel.setFont(
-            new Font("Arial", Font.BOLD, 21)
+        // MARKETPLACE WITH BUYER OVERVIEW
+        sectionCards.add(
+            createBuyerMarketplacePanel(),
+            "marketplace"
         );
 
-        overviewLabel.setForeground(textColor);
-        overviewLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        sectionCards.add(
+            createTransactionHistoryPanel(),
+            "history"
+        );
 
-        // INFORMATION CARDS
+        sectionCards.add(
+            createAdvisorPanel(),
+            "advisor"
+        );
+
+        sectionCards.add(
+            new PlatformSupportPanel("Buyer"),
+            "support"
+        );
+
+        // PROFILE PAGE
+        JPanel buyerProfilePage = new JPanel(
+            new BorderLayout(0, 12)
+        );
+        buyerProfilePage.setBackground(backgroundColor);
+        buyerProfilePage.setBorder(
+            BorderFactory.createEmptyBorder(12, 12, 12, 12)
+        );
+
+        buyerProfilePage.add(
+            createProfilePanel(),
+            BorderLayout.CENTER
+        );
+
+        JScrollPane buyerProfileScroll = new JScrollPane(
+            buyerProfilePage,
+            JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+            JScrollPane.HORIZONTAL_SCROLLBAR_NEVER
+        );
+
+        buyerProfileScroll.setBorder(null);
+        buyerProfileScroll.getViewport().setBackground(
+            backgroundColor
+        );
+
+        sectionCards.add(
+            buyerProfileScroll,
+            "profile"
+        );
+
+        // NAVIGATION BUTTONS
+        JButton marketplaceButton =
+            createSectionButton("Marketplace", true);
+
+        JButton historyButton =
+            createSectionButton("Transaction History", false);
+
+        JButton advisorSectionButton =
+            createSectionButton("AI Energy Advisor", false);
+
+        JButton supportButton =
+            createSectionButton("Platform Support", false);
+
+        JButton profileButton =
+            createSectionButton("Profile", false);
+
+        JPanel navigationPanel = new JPanel(
+            new FlowLayout(FlowLayout.CENTER, 12, 8)
+        );
+        navigationPanel.setBackground(backgroundColor);
+        navigationPanel.setBorder(
+            BorderFactory.createEmptyBorder(2, 0, 8, 0)
+        );
+
+        navigationPanel.add(marketplaceButton);
+        navigationPanel.add(historyButton);
+        navigationPanel.add(advisorSectionButton);
+        navigationPanel.add(supportButton);
+        navigationPanel.add(profileButton);
+
+        JButton[] sectionButtons = {
+            marketplaceButton,
+            historyButton,
+            advisorSectionButton,
+            supportButton,
+            profileButton
+        };
+
+        marketplaceButton.addActionListener(e -> {
+            sectionLayout.show(sectionCards, "marketplace");
+            updateSectionButtons(sectionButtons, 0);
+        });
+
+        historyButton.addActionListener(e -> {
+            sectionLayout.show(sectionCards, "history");
+            updateSectionButtons(sectionButtons, 1);
+        });
+
+        advisorSectionButton.addActionListener(e -> {
+            sectionLayout.show(sectionCards, "advisor");
+            updateSectionButtons(sectionButtons, 2);
+        });
+
+        supportButton.addActionListener(e -> {
+            sectionLayout.show(sectionCards, "support");
+            updateSectionButtons(sectionButtons, 3);
+        });
+
+        profileButton.addActionListener(e -> {
+            sectionLayout.show(sectionCards, "profile");
+            updateSectionButtons(sectionButtons, 4);
+        });
+
+        sectionCards.setPreferredSize(
+            new Dimension(1150, 440)
+        );
+        sectionCards.setMinimumSize(
+            new Dimension(900, 350)
+        );
+
+        contentPanel.add(navigationPanel);
+        contentPanel.add(sectionCards);
+
+        mainPanel.add(
+            contentPanel,
+            BorderLayout.CENTER
+        );
+
+        mainPanel.revalidate();
+        mainPanel.repaint();
+    }
+
+    // BUYER MARKETPLACE WITH OVERVIEW
+    private JPanel createBuyerMarketplacePanel() {
+
+        JPanel marketplaceTab = new JPanel(
+            new BorderLayout(0, 15)
+        );
+
+        marketplaceTab.setBackground(backgroundColor);
+        marketplaceTab.setBorder(
+            BorderFactory.createEmptyBorder(15, 15, 15, 15)
+        );
+
+        marketplaceTab.add(
+            createBuyerOverviewPanel(),
+            BorderLayout.NORTH
+        );
+
+        marketplaceTab.add(
+            createMarketplacePanel(),
+            BorderLayout.CENTER
+        );
+
+        return marketplaceTab;
+    }
+
+    // BUYER OVERVIEW
+    private JPanel createBuyerOverviewPanel() {
+
+        JPanel overviewPanel = new JPanel(
+            new BorderLayout(0, 12)
+        );
+
+        overviewPanel.setBackground(backgroundColor);
+
+        JLabel heading = new JLabel("Buyer Overview");
+        heading.setFont(
+            new Font("Segoe UI", Font.BOLD, 19)
+        );
+        heading.setForeground(blueColor);
+
+        overviewPanel.add(
+            heading,
+            BorderLayout.NORTH
+        );
+
         JPanel cardsPanel = new JPanel(
-            new GridLayout(1, 3, 15, 0)
+            new GridLayout(1, 3, 14, 0)
         );
 
         cardsPanel.setBackground(backgroundColor);
 
         cardsPanel.add(createInfoCard(
             "Remaining Demand",
-            String.format("%.2f", buyer.getRequiredUnits())
+            String.format("%.2f units", buyer.getRequiredUnits())
         ));
 
         cardsPanel.add(createInfoCard(
             "Maximum Price / Unit",
             "Rs. " + String.format(
-                "%.2f", buyer.getMaxPricePerUnit()
+                "%.2f",
+                buyer.getMaxPricePerUnit()
             )
         ));
 
         cardsPanel.add(createInfoCard(
             "Total Spent",
             "Rs. " + String.format(
-                "%.2f", buyer.getTotalSpent()
+                "%.2f",
+                buyer.getTotalSpent()
             )
         ));
 
-        cardsPanel.setPreferredSize(
-            new Dimension(1100, 115)
+        overviewPanel.add(
+            cardsPanel,
+            BorderLayout.CENTER
         );
 
-        cardsPanel.setMinimumSize(
-            new Dimension(900, 115)
+        overviewPanel.setPreferredSize(
+            new Dimension(100, 150)
         );
 
-        cardsPanel.setMaximumSize(
-            new Dimension(Integer.MAX_VALUE, 115)
-        );
-
-        cardsPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        // TABS
-        JTabbedPane tabbedPane = new JTabbedPane();
-
-        tabbedPane.setFont(
-            new Font("Arial", Font.BOLD, 14)
-        );
-
-        tabbedPane.setBackground(panelColor);
-        tabbedPane.setForeground(textColor);
-
-        tabbedPane.addTab(
-            "Marketplace",
-            createMarketplacePanel()
-        );
-
-        tabbedPane.addTab(
-            "Transaction History",
-            createTransactionHistoryPanel()
-        );
-
-        tabbedPane.addTab(
-            "AI Energy Advisor",
-            createAdvisorPanel()
-        );
-
-        tabbedPane.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        tabbedPane.setPreferredSize(
-            new Dimension(1150, 440)
-        );
-
-        tabbedPane.setMinimumSize(
-            new Dimension(900, 350)
-        );
-
-        // BUYER INFORMATION
-        JPanel profilePanel = createProfilePanel();
-
-        profilePanel.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        profilePanel.setPreferredSize(
-            new Dimension(1150, 85)
-        );
-
-        profilePanel.setMinimumSize(
-            new Dimension(900, 85)
-        );
-
-        profilePanel.setMaximumSize(
-            new Dimension(Integer.MAX_VALUE, 85)
-        );
-
-        contentPanel.add(overviewLabel);
-        contentPanel.add(Box.createVerticalStrut(12));
-        contentPanel.add(cardsPanel);
-        contentPanel.add(Box.createVerticalStrut(15));
-        contentPanel.add(tabbedPane);
-        contentPanel.add(Box.createVerticalStrut(12));
-        contentPanel.add(profilePanel);
-
-        mainPanel.add(contentPanel, BorderLayout.CENTER);
-
-        mainPanel.revalidate();
-        mainPanel.repaint();
+        return overviewPanel;
     }
 
-    // Creates marketplace panel
+    // NAVIGATION BUTTONS
+    private JButton createSectionButton(
+            String text,
+            boolean selected) {
+
+        JButton button = new RoundedButton(text);
+
+        button.setFont(
+            new Font("Segoe UI", Font.BOLD, 13)
+        );
+        button.setPreferredSize(
+            new Dimension(215, 46)
+        );
+        button.setFocusPainted(false);
+        button.setBorderPainted(false);
+        button.setOpaque(false);
+        button.setContentAreaFilled(false);
+
+        button.setCursor(
+            Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+        );
+
+        button.setBorder(
+            BorderFactory.createEmptyBorder(10, 18, 10, 18)
+        );
+
+        setSectionButtonState(button, selected);
+
+        return button;
+    }
+
+    private void updateSectionButtons(
+            JButton[] buttons,
+            int selectedIndex) {
+
+        for (int i = 0; i < buttons.length; i++) {
+            setSectionButtonState(
+                buttons[i],
+                i == selectedIndex
+            );
+        }
+    }
+
+    private void setSectionButtonState(
+            JButton button,
+            boolean selected) {
+
+        Color foreground = selected
+            ? new Color(8, 28, 35)
+            : textColor;
+
+        button.setBackground(
+            selected
+                ? blueColor
+                : new Color(31, 56, 70)
+        );
+
+        button.setForeground(foreground);
+
+        button.putClientProperty(
+            "sparkx.customForeground",
+            foreground
+        );
+
+        button.repaint();
+    }
+
+    // MARKETPLACE
     private JPanel createMarketplacePanel() {
 
         JPanel marketplacePanel = new JPanel(
@@ -327,7 +496,6 @@ public class BuyerDashboard extends JFrame {
         );
 
         marketplacePanel.setBackground(panelColor);
-
         marketplacePanel.setBorder(
             BorderFactory.createEmptyBorder(15, 15, 15, 15)
         );
@@ -337,13 +505,14 @@ public class BuyerDashboard extends JFrame {
         );
 
         titleLabel.setFont(
-            new Font("Arial", Font.BOLD, 18)
+            new Font("Segoe UI", Font.BOLD, 18)
         );
 
         titleLabel.setForeground(blueColor);
 
         marketplacePanel.add(
-            titleLabel, BorderLayout.NORTH
+            titleLabel,
+            BorderLayout.NORTH
         );
 
         String[] columns = {
@@ -355,7 +524,8 @@ public class BuyerDashboard extends JFrame {
         };
 
         DefaultTableModel model = new DefaultTableModel(
-            columns, 0
+            columns,
+            0
         ) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -385,17 +555,18 @@ public class BuyerDashboard extends JFrame {
                     offer.getSeller().getFullName(),
                     offer.getSeller().getEnergySource(),
                     String.format(
-                        "%.2f", offer.getRemainingUnits()
+                        "%.2f",
+                        offer.getRemainingUnits()
                     ),
                     "Rs. " + String.format(
-                        "%.2f", offer.getPricePerUnit()
+                        "%.2f",
+                        offer.getPricePerUnit()
                     )
                 });
             }
         }
 
         offersTable = new JTable(model);
-
         styleTable(offersTable);
 
         offersTable.setSelectionMode(
@@ -414,7 +585,8 @@ public class BuyerDashboard extends JFrame {
             );
 
             marketplacePanel.add(
-                emptyLabel, BorderLayout.CENTER
+                emptyLabel,
+                BorderLayout.CENTER
             );
 
         } else {
@@ -425,14 +597,15 @@ public class BuyerDashboard extends JFrame {
             scrollPane.getViewport().setBackground(panelColor);
 
             marketplacePanel.add(
-                scrollPane, BorderLayout.CENTER
+                scrollPane,
+                BorderLayout.CENTER
             );
         }
 
         return marketplacePanel;
     }
 
-    // Creates transaction history panel
+    // TRANSACTION HISTORY
     private JPanel createTransactionHistoryPanel() {
 
         JPanel historyPanel = new JPanel(
@@ -440,7 +613,6 @@ public class BuyerDashboard extends JFrame {
         );
 
         historyPanel.setBackground(panelColor);
-
         historyPanel.setBorder(
             BorderFactory.createEmptyBorder(15, 15, 15, 15)
         );
@@ -450,12 +622,15 @@ public class BuyerDashboard extends JFrame {
         );
 
         titleLabel.setFont(
-            new Font("Arial", Font.BOLD, 18)
+            new Font("Segoe UI", Font.BOLD, 18)
         );
 
         titleLabel.setForeground(blueColor);
 
-        historyPanel.add(titleLabel, BorderLayout.NORTH);
+        historyPanel.add(
+            titleLabel,
+            BorderLayout.NORTH
+        );
 
         String[] columns = {
             "Transaction ID",
@@ -468,7 +643,8 @@ public class BuyerDashboard extends JFrame {
         };
 
         DefaultTableModel model = new DefaultTableModel(
-            columns, 0
+            columns,
+            0
         ) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -483,7 +659,9 @@ public class BuyerDashboard extends JFrame {
         int buyerTransactionCount = 0;
 
         DateTimeFormatter dateFormatter =
-            DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a");
+            DateTimeFormatter.ofPattern(
+                "dd MMM yyyy, hh:mm a"
+            );
 
         for (int i = 0; i < transactionCount; i++) {
 
@@ -501,13 +679,16 @@ public class BuyerDashboard extends JFrame {
                     transaction.getOfferId(),
                     transaction.getSeller().getFullName(),
                     String.format(
-                        "%.2f", transaction.getPurchasedUnits()
+                        "%.2f",
+                        transaction.getPurchasedUnits()
                     ),
                     "Rs. " + String.format(
-                        "%.2f", transaction.getPricePerUnit()
+                        "%.2f",
+                        transaction.getPricePerUnit()
                     ),
                     "Rs. " + String.format(
-                        "%.2f", transaction.getTotalAmount()
+                        "%.2f",
+                        transaction.getTotalAmount()
                     ),
                     transaction.getTransactionDate()
                         .format(dateFormatter)
@@ -516,7 +697,6 @@ public class BuyerDashboard extends JFrame {
         }
 
         JTable historyTable = new JTable(model);
-
         styleTable(historyTable);
 
         historyTable.setAutoResizeMode(
@@ -528,7 +708,6 @@ public class BuyerDashboard extends JFrame {
         };
 
         for (int i = 0; i < columnWidths.length; i++) {
-
             historyTable.getColumnModel()
                 .getColumn(i)
                 .setPreferredWidth(columnWidths[i]);
@@ -540,7 +719,7 @@ public class BuyerDashboard extends JFrame {
 
         countLabel.setForeground(mutedColor);
         countLabel.setFont(
-            new Font("Arial", Font.PLAIN, 13)
+            new Font("Segoe UI", Font.PLAIN, 13)
         );
 
         historyPanel.add(countLabel, BorderLayout.SOUTH);
@@ -557,7 +736,8 @@ public class BuyerDashboard extends JFrame {
             );
 
             historyPanel.add(
-                emptyLabel, BorderLayout.CENTER
+                emptyLabel,
+                BorderLayout.CENTER
             );
 
         } else {
@@ -571,14 +751,15 @@ public class BuyerDashboard extends JFrame {
             scrollPane.getViewport().setBackground(panelColor);
 
             historyPanel.add(
-                scrollPane, BorderLayout.CENTER
+                scrollPane,
+                BorderLayout.CENTER
             );
         }
 
         return historyPanel;
     }
 
-    // Creates AI Energy Advisor panel
+    // AI ENERGY ADVISOR
     private JPanel createAdvisorPanel() {
 
         JPanel advisorPanel = new JPanel(
@@ -586,7 +767,6 @@ public class BuyerDashboard extends JFrame {
         );
 
         advisorPanel.setBackground(panelColor);
-
         advisorPanel.setBorder(
             BorderFactory.createEmptyBorder(20, 20, 20, 20)
         );
@@ -596,7 +776,7 @@ public class BuyerDashboard extends JFrame {
         );
 
         heading.setFont(
-            new Font("Arial", Font.BOLD, 20)
+            new Font("Segoe UI", Font.BOLD, 20)
         );
 
         heading.setForeground(blueColor);
@@ -607,7 +787,7 @@ public class BuyerDashboard extends JFrame {
         );
 
         description.setFont(
-            new Font("Arial", Font.PLAIN, 13)
+            new Font("Segoe UI", Font.PLAIN, 13)
         );
 
         description.setForeground(mutedColor);
@@ -617,18 +797,16 @@ public class BuyerDashboard extends JFrame {
         );
 
         topPanel.setBackground(panelColor);
-
         topPanel.add(heading, BorderLayout.NORTH);
         topPanel.add(description, BorderLayout.CENTER);
 
         advisorOutput = new JTextArea();
-
         advisorOutput.setEditable(false);
         advisorOutput.setLineWrap(true);
         advisorOutput.setWrapStyleWord(true);
 
         advisorOutput.setFont(
-            new Font("Arial", Font.PLAIN, 15)
+            new Font("Segoe UI", Font.PLAIN, 15)
         );
 
         advisorOutput.setBackground(backgroundColor);
@@ -646,14 +824,18 @@ public class BuyerDashboard extends JFrame {
         JScrollPane outputScrollPane =
             new JScrollPane(advisorOutput);
 
-        outputScrollPane.getViewport().setBackground(backgroundColor);
+        outputScrollPane.getViewport().setBackground(
+            backgroundColor
+        );
 
-        advisorButton = new JButton("Get Offer Recommendation");
+        advisorButton = new RoundedButton(
+            "Get Offer Recommendation"
+        );
 
         styleButton(advisorButton, blueColor, Color.WHITE);
 
         advisorButton.setFont(
-            new Font("Arial", Font.BOLD, 14)
+            new Font("Segoe UI", Font.BOLD, 14)
         );
 
         advisorButton.setPreferredSize(
@@ -665,20 +847,23 @@ public class BuyerDashboard extends JFrame {
         );
 
         JPanel bottomPanel = new JPanel(
-            new FlowLayout(FlowLayout.RIGHT)
+            new FlowLayout(FlowLayout.CENTER)
         );
 
         bottomPanel.setBackground(panelColor);
         bottomPanel.add(advisorButton);
 
         advisorPanel.add(topPanel, BorderLayout.NORTH);
-        advisorPanel.add(outputScrollPane, BorderLayout.CENTER);
+        advisorPanel.add(
+            outputScrollPane,
+            BorderLayout.CENTER
+        );
         advisorPanel.add(bottomPanel, BorderLayout.SOUTH);
 
         return advisorPanel;
     }
 
-    // Generates buyer recommendations using Groq
+    // GENERATE BUYER ADVICE
     private void generateBuyerAdvice() {
 
         if (!buyer.isProfileConfigured()) {
@@ -728,7 +913,8 @@ public class BuyerDashboard extends JFrame {
                 "No active energy offer currently meets your "
                 + "maximum price of Rs. "
                 + String.format(
-                    "%.2f", buyer.getMaxPricePerUnit()
+                    "%.2f",
+                    buyer.getMaxPricePerUnit()
                 )
                 + " per unit."
             );
@@ -750,7 +936,6 @@ public class BuyerDashboard extends JFrame {
 
                 @Override
                 protected String doInBackground() throws Exception {
-
                     return groqService.generateResponse(prompt);
                 }
 
@@ -867,7 +1052,7 @@ public class BuyerDashboard extends JFrame {
         worker.execute();
     }
 
-    // Builds a prompt using current buyer and marketplace data
+    // BUILD BUYER PROMPT
     private String buildBuyerPrompt() {
 
         StringBuilder prompt = new StringBuilder();
@@ -941,7 +1126,6 @@ public class BuyerDashboard extends JFrame {
         );
 
         prompt.append("STRICT RESPONSE FORMAT:\n");
-
         prompt.append("OFFER_ID: [exact offer ID]\n");
         prompt.append("QUANTITY: [numeric quantity]\n\n");
 
@@ -955,7 +1139,7 @@ public class BuyerDashboard extends JFrame {
         return prompt.toString();
     }
 
-    // Extracts a value from the AI response
+    // EXTRACT AI FIELD
     private String extractAIField(
             String response,
             String key) {
@@ -979,85 +1163,752 @@ public class BuyerDashboard extends JFrame {
         );
     }
 
-    // Applies common table styling
+    // TABLE STYLING
     private void styleTable(JTable table) {
 
         table.setBackground(panelColor);
         table.setForeground(textColor);
-        table.setGridColor(new Color(55, 65, 75));
-
+        table.setGridColor(new Color(57, 79, 91));
         table.setRowHeight(30);
 
         table.setFont(
-            new Font("Arial", Font.PLAIN, 12)
+            new Font("Segoe UI", Font.PLAIN, 12)
         );
 
         table.setSelectionBackground(
-            new Color(42, 91, 140)
+            new Color(35, 125, 139)
         );
 
         table.setSelectionForeground(Color.WHITE);
         table.setFillsViewportHeight(true);
 
         table.getTableHeader().setBackground(
-            new Color(35, 48, 57)
+            new Color(23, 43, 56)
         );
 
         table.getTableHeader().setForeground(textColor);
+
         table.getTableHeader().setFont(
-            new Font("Arial", Font.BOLD, 12)
+            new Font("Segoe UI", Font.BOLD, 12)
         );
     }
 
-    // Creates buyer information panel
+    // BUYER PROFILE
     private JPanel createProfilePanel() {
 
-        JPanel profilePanel = new JPanel(
-            new GridLayout(1, 4, 15, 0)
+        JPanel outerPanel = new JPanel(
+            new BorderLayout(0, 18)
         );
 
-        profilePanel.setBackground(panelColor);
+        outerPanel.setBackground(backgroundColor);
 
-        profilePanel.setBorder(
-            BorderFactory.createEmptyBorder(12, 20, 12, 20)
+        // AVATAR SECTION
+        JPanel avatarPanel = new JPanel(
+            new BorderLayout(18, 10)
         );
 
-        JLabel titleLabel =
-            new JLabel("Buyer Information");
+        avatarPanel.setBackground(panelColor);
 
-        titleLabel.setFont(
-            new Font("Arial", Font.BOLD, 16)
+        avatarPanel.setBorder(
+            BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(
+                    new Color(48, 76, 91)
+                ),
+                BorderFactory.createEmptyBorder(
+                    18, 22, 18, 22
+                )
+            )
         );
 
-        titleLabel.setForeground(blueColor);
+        JLabel avatarLabel = new JLabel();
 
-        JLabel consumerTypeLabel = new JLabel(
-            "Consumer Type: " + buyer.getConsumerType()
+        avatarLabel.setPreferredSize(
+            new Dimension(120, 120)
         );
 
-        JLabel emailLabel = new JLabel(
-            "Email: " + buyer.getEmail()
+        avatarLabel.setHorizontalAlignment(
+            SwingConstants.CENTER
         );
 
-        JLabel demandStatusLabel = new JLabel(
-            buyer.isDemandSatisfied()
-                ? "Demand Status: Satisfied"
-                : "Demand Status: Pending"
+        avatarLabel.setVerticalAlignment(
+            SwingConstants.CENTER
         );
 
-        styleProfileLabel(consumerTypeLabel);
-        styleProfileLabel(emailLabel);
-        styleProfileLabel(demandStatusLabel);
+        avatarLabel.setOpaque(true);
+        avatarLabel.setBackground(
+            new Color(31, 56, 70)
+        );
 
-        profilePanel.add(titleLabel);
-        profilePanel.add(consumerTypeLabel);
-        profilePanel.add(emailLabel);
-        profilePanel.add(demandStatusLabel);
+        avatarLabel.setBorder(
+            BorderFactory.createLineBorder(
+                new Color(57, 79, 91), 2
+            )
+        );
 
-        return profilePanel;
+        displayBuyerAvatar(avatarLabel);
+
+        JPanel avatarInfo = new JPanel();
+
+        avatarInfo.setBackground(panelColor);
+
+        avatarInfo.setLayout(
+            new BoxLayout(avatarInfo, BoxLayout.Y_AXIS)
+        );
+
+        JLabel avatarHeading = new JLabel("Profile Picture");
+
+        avatarHeading.setFont(
+            new Font("Segoe UI", Font.BOLD, 18)
+        );
+
+        avatarHeading.setForeground(blueColor);
+
+        JLabel avatarDescription = new JLabel(
+            "Choose a built-in avatar or upload your own picture."
+        );
+
+        avatarDescription.setFont(
+            new Font("Segoe UI", Font.PLAIN, 12)
+        );
+
+        avatarDescription.setForeground(mutedColor);
+
+        JButton selectAvatarButton =
+            new RoundedButton("Select Avatar");
+
+        styleButton(
+            selectAvatarButton,
+            blueColor,
+            Color.WHITE
+        );
+
+        selectAvatarButton.addActionListener(
+            e -> openAvatarGallery(avatarLabel)
+        );
+
+        JButton uploadPictureButton =
+            new RoundedButton("Upload Picture");
+
+        styleButton(
+            uploadPictureButton,
+            new Color(31, 56, 70),
+            textColor
+        );
+
+        uploadPictureButton.addActionListener(
+            e -> uploadBuyerAvatar(avatarLabel)
+        );
+
+        JPanel avatarButtons = new JPanel(
+            new FlowLayout(FlowLayout.LEFT, 10, 5)
+        );
+
+        avatarButtons.setBackground(panelColor);
+        avatarButtons.add(selectAvatarButton);
+        avatarButtons.add(uploadPictureButton);
+
+        avatarInfo.add(avatarHeading);
+        avatarInfo.add(Box.createVerticalStrut(7));
+        avatarInfo.add(avatarDescription);
+        avatarInfo.add(Box.createVerticalStrut(12));
+        avatarInfo.add(avatarButtons);
+
+        avatarPanel.add(avatarLabel, BorderLayout.WEST);
+        avatarPanel.add(avatarInfo, BorderLayout.CENTER);
+
+        // BUYER INFORMATION
+        JPanel detailsPanel = new JPanel(
+            new GridLayout(0, 2, 18, 14)
+        );
+
+        detailsPanel.setBackground(panelColor);
+
+        detailsPanel.setBorder(
+            BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(
+                    new Color(48, 76, 91)
+                ),
+                BorderFactory.createEmptyBorder(
+                    24, 28, 24, 28
+                )
+            )
+        );
+
+        addProfileDetail(
+            detailsPanel, "Full Name", buyer.getFullName()
+        );
+
+        addProfileDetail(
+            detailsPanel, "Email Address", buyer.getEmail()
+        );
+
+        addProfileDetail(
+            detailsPanel, "Participant ID", buyer.getUserId()
+        );
+
+        addProfileDetail(
+            detailsPanel, "Participant Role", "Buyer"
+        );
+
+        addProfileDetail(
+            detailsPanel, "Consumer Type", buyer.getConsumerType()
+        );
+
+        addProfileDetail(
+            detailsPanel,
+            "Remaining Demand",
+            String.format("%.2f units", buyer.getRequiredUnits())
+        );
+
+        addProfileDetail(
+            detailsPanel,
+            "Maximum Price per Unit",
+            "Rs. " + String.format(
+                "%.2f",
+                buyer.getMaxPricePerUnit()
+            )
+        );
+
+        outerPanel.add(avatarPanel, BorderLayout.NORTH);
+        outerPanel.add(detailsPanel, BorderLayout.CENTER);
+
+        return outerPanel;
     }
 
-    // Purchases selected marketplace offer
+    private void addProfileDetail(
+            JPanel panel,
+            String heading,
+            String value) {
+
+        JPanel detail = new JPanel();
+
+        detail.setBackground(new Color(31, 56, 70));
+
+        detail.setLayout(
+            new BoxLayout(detail, BoxLayout.Y_AXIS)
+        );
+
+        detail.setBorder(
+            BorderFactory.createEmptyBorder(
+                12, 15, 12, 15
+            )
+        );
+
+        JLabel headingLabel = new JLabel(heading);
+
+        headingLabel.setFont(
+            new Font("Segoe UI", Font.PLAIN, 12)
+        );
+
+        headingLabel.setForeground(mutedColor);
+
+        JLabel valueLabel = new JLabel(
+            value == null || value.trim().isEmpty()
+                ? "Not configured"
+                : value
+        );
+
+        valueLabel.setFont(
+            new Font("Segoe UI", Font.BOLD, 15)
+        );
+
+        valueLabel.setForeground(textColor);
+
+        detail.add(headingLabel);
+        detail.add(Box.createVerticalStrut(6));
+        detail.add(valueLabel);
+
+        panel.add(detail);
+    }
+
+    // DISPLAY SAVED AVATAR
+    private void displayBuyerAvatar(JLabel label) {
+
+        try {
+
+            String avatarType = buyer.getAvatarType();
+            String avatarReference = buyer.getAvatarReference();
+
+            if (avatarType == null
+                    || avatarType.equals("NONE")
+                    || avatarReference == null
+                    || avatarReference.trim().isEmpty()) {
+
+                label.setText("No Picture");
+                label.setIcon(null);
+                label.setForeground(mutedColor);
+                return;
+            }
+
+            File avatarFile = new File(
+                "sparkx-data/avatars",
+                avatarReference
+            );
+
+            if (!avatarFile.exists()) {
+
+                label.setText("No Picture");
+                label.setIcon(null);
+                label.setForeground(mutedColor);
+                return;
+            }
+
+            BufferedImage image = ImageIO.read(avatarFile);
+
+            if (image == null) {
+
+                label.setText("No Picture");
+                label.setIcon(null);
+                return;
+            }
+
+            Image scaledImage = image.getScaledInstance(
+                110,
+                110,
+                Image.SCALE_SMOOTH
+            );
+
+            label.setText("");
+            label.setIcon(new ImageIcon(scaledImage));
+
+        } catch (IOException ex) {
+
+            label.setText("No Picture");
+            label.setIcon(null);
+        }
+    }
+
+    // BUILT-IN AVATAR GALLERY
+    private void openAvatarGallery(JLabel previewLabel) {
+
+        File avatarDirectory = new File(
+            "src/sparkX/resources/avatars"
+        );
+
+        if (!avatarDirectory.exists()
+                || !avatarDirectory.isDirectory()) {
+
+            JOptionPane.showMessageDialog(
+                this,
+                "The built-in avatar folder could not be found:\n"
+                + avatarDirectory.getAbsolutePath(),
+                "Avatar Folder Missing",
+                JOptionPane.WARNING_MESSAGE
+            );
+
+            return;
+        }
+
+        File[] avatarFiles = avatarDirectory.listFiles(
+            file -> {
+
+                String name = file.getName().toLowerCase();
+
+                return file.isFile()
+                    && (name.endsWith(".png")
+                        || name.endsWith(".jpg")
+                        || name.endsWith(".jpeg")
+                        || name.endsWith(".gif"));
+            }
+        );
+
+        if (avatarFiles == null || avatarFiles.length == 0) {
+
+            JOptionPane.showMessageDialog(
+                this,
+                "No built-in avatar images were found.",
+                "No Avatars",
+                JOptionPane.INFORMATION_MESSAGE
+            );
+
+            return;
+        }
+
+        JPanel galleryPanel = new JPanel(
+            new GridLayout(0, 5, 12, 12)
+        );
+
+        galleryPanel.setBackground(backgroundColor);
+
+        galleryPanel.setBorder(
+            BorderFactory.createEmptyBorder(
+                15, 15, 15, 15
+            )
+        );
+
+        JDialog galleryDialog = new JDialog(
+            this,
+            "Select an Avatar",
+            true
+        );
+
+        galleryDialog.setLayout(new BorderLayout());
+
+        galleryDialog.getContentPane().setBackground(
+            backgroundColor
+        );
+
+        for (File avatarFile : avatarFiles) {
+
+            try {
+
+                BufferedImage image = ImageIO.read(avatarFile);
+
+                if (image == null) {
+                    continue;
+                }
+
+                Image scaled = image.getScaledInstance(
+                    90,
+                    90,
+                    Image.SCALE_SMOOTH
+                );
+
+                JButton avatarButton = new JButton(
+                    new ImageIcon(scaled)
+                );
+
+                avatarButton.setPreferredSize(
+                    new Dimension(105, 110)
+                );
+
+                avatarButton.setBackground(panelColor);
+                avatarButton.setFocusPainted(false);
+
+                avatarButton.setBorder(
+                    BorderFactory.createLineBorder(
+                        new Color(57, 79, 91), 2
+                    )
+                );
+
+                avatarButton.setCursor(
+                    Cursor.getPredefinedCursor(
+                        Cursor.HAND_CURSOR
+                    )
+                );
+
+                avatarButton.addActionListener(e -> {
+                    galleryDialog.dispose();
+                    cropAndSaveBuyerAvatar(image, previewLabel);
+                });
+
+                galleryPanel.add(avatarButton);
+
+            } catch (IOException ex) {
+                // Skip unreadable image files.
+            }
+        }
+
+        JScrollPane scrollPane = new JScrollPane(galleryPanel);
+
+        scrollPane.setBorder(null);
+
+        scrollPane.getViewport().setBackground(backgroundColor);
+
+        galleryDialog.add(scrollPane, BorderLayout.CENTER);
+        galleryDialog.setSize(650, 420);
+        galleryDialog.setLocationRelativeTo(this);
+        galleryDialog.setVisible(true);
+    }
+
+    // UPLOAD PERSONAL PICTURE
+    private void uploadBuyerAvatar(JLabel previewLabel) {
+
+        JFileChooser chooser = new JFileChooser();
+
+        chooser.setDialogTitle("Choose Your Profile Picture");
+
+        chooser.setFileFilter(
+            new FileNameExtensionFilter(
+                "Image Files",
+                "png", "jpg", "jpeg", "gif"
+            )
+        );
+
+        int result = chooser.showOpenDialog(this);
+
+        if (result != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        try {
+
+            BufferedImage image = ImageIO.read(
+                chooser.getSelectedFile()
+            );
+
+            if (image == null) {
+
+                JOptionPane.showMessageDialog(
+                    this,
+                    "The selected file is not a supported image.",
+                    "Invalid Image",
+                    JOptionPane.WARNING_MESSAGE
+                );
+
+                return;
+            }
+
+            cropAndSaveBuyerAvatar(image, previewLabel);
+
+        } catch (IOException ex) {
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Unable to open the selected image:\n"
+                + ex.getMessage(),
+                "Image Error",
+                JOptionPane.ERROR_MESSAGE
+            );
+        }
+    }
+
+    // AVATAR CROP DIALOG
+    private void cropAndSaveBuyerAvatar(
+            BufferedImage sourceImage,
+            JLabel previewLabel) {
+
+        JDialog cropDialog = new JDialog(
+            this,
+            "Crop Profile Picture",
+            true
+        );
+
+        cropDialog.setLayout(new BorderLayout(10, 10));
+
+        cropDialog.getContentPane().setBackground(
+            backgroundColor
+        );
+
+        CropPanel cropPanel = new CropPanel(sourceImage);
+
+        JLabel previewHeading = new JLabel(
+            "Preview",
+            SwingConstants.CENTER
+        );
+
+        previewHeading.setForeground(blueColor);
+
+        previewHeading.setFont(
+            new Font("Segoe UI", Font.BOLD, 14)
+        );
+
+        JLabel cropPreview = new JLabel(
+            new ImageIcon(cropPanel.getCroppedImage(120)),
+            SwingConstants.CENTER
+        );
+
+        cropPreview.setPreferredSize(
+            new Dimension(140, 140)
+        );
+
+        JPanel previewPanel = new JPanel(
+            new BorderLayout(5, 10)
+        );
+
+        previewPanel.setBackground(panelColor);
+
+        previewPanel.setBorder(
+            BorderFactory.createEmptyBorder(
+                15, 15, 15, 15
+            )
+        );
+
+        previewPanel.add(
+            previewHeading,
+            BorderLayout.NORTH
+        );
+
+        previewPanel.add(
+            cropPreview,
+            BorderLayout.CENTER
+        );
+
+        cropPanel.setPreviewLabel(cropPreview);
+
+        JPanel centerPanel = new JPanel(
+            new FlowLayout(FlowLayout.CENTER, 20, 15)
+        );
+
+        centerPanel.setBackground(backgroundColor);
+        centerPanel.add(cropPanel);
+        centerPanel.add(previewPanel);
+
+        JSlider zoomSlider = new JSlider(100, 300, 100);
+
+        zoomSlider.setBackground(backgroundColor);
+        zoomSlider.setForeground(textColor);
+        zoomSlider.setMajorTickSpacing(50);
+        zoomSlider.setMinorTickSpacing(25);
+        zoomSlider.setPaintTicks(true);
+        zoomSlider.setPaintLabels(true);
+
+        zoomSlider.addChangeListener(e ->
+            cropPanel.setZoom(zoomSlider.getValue() / 100.0)
+        );
+
+        JPanel zoomPanel = new JPanel(
+            new BorderLayout(10, 5)
+        );
+
+        zoomPanel.setBackground(backgroundColor);
+
+        zoomPanel.setBorder(
+            BorderFactory.createEmptyBorder(5, 25, 5, 25)
+        );
+
+        JLabel zoomLabel = new JLabel("Zoom");
+        zoomLabel.setForeground(textColor);
+
+        zoomPanel.add(zoomLabel, BorderLayout.NORTH);
+        zoomPanel.add(zoomSlider, BorderLayout.CENTER);
+
+        JButton confirmButton =
+            new RoundedButton("Use This Picture");
+
+        styleButton(confirmButton, blueColor, Color.WHITE);
+
+        JButton cancelButton =
+            new RoundedButton("Cancel");
+
+        styleButton(
+            cancelButton,
+            new Color(31, 56, 70),
+            textColor
+        );
+
+        confirmButton.addActionListener(e -> {
+
+            BufferedImage croppedImage =
+                cropPanel.getCroppedImage(256);
+
+            if (croppedImage == null) {
+                return;
+            }
+
+            if (saveBuyerAvatar(croppedImage, previewLabel)) {
+                cropDialog.dispose();
+            }
+        });
+
+        cancelButton.addActionListener(
+            e -> cropDialog.dispose()
+        );
+
+        JPanel buttonPanel = new JPanel(
+            new FlowLayout(FlowLayout.CENTER, 12, 12)
+        );
+
+        buttonPanel.setBackground(backgroundColor);
+        buttonPanel.add(confirmButton);
+        buttonPanel.add(cancelButton);
+
+        JPanel bottomPanel = new JPanel(new BorderLayout());
+
+        bottomPanel.setBackground(backgroundColor);
+
+        bottomPanel.add(zoomPanel, BorderLayout.CENTER);
+        bottomPanel.add(buttonPanel, BorderLayout.SOUTH);
+
+        cropDialog.add(centerPanel, BorderLayout.CENTER);
+        cropDialog.add(bottomPanel, BorderLayout.SOUTH);
+
+        cropDialog.setSize(720, 570);
+        cropDialog.setResizable(false);
+        cropDialog.setLocationRelativeTo(this);
+        cropDialog.setVisible(true);
+    }
+
+    // SAVE AVATAR
+    private boolean saveBuyerAvatar(
+            BufferedImage image,
+            JLabel previewLabel) {
+
+        try {
+
+            File avatarDirectory = new File(
+                "sparkx-data/avatars"
+            );
+
+            if (!avatarDirectory.exists()
+                    && !avatarDirectory.mkdirs()) {
+
+                throw new IOException(
+                    "Could not create the avatar storage folder."
+                );
+            }
+
+            String avatarFileName =
+                buyer.getUserId() + ".jpg";
+
+            File destination = new File(
+                avatarDirectory,
+                avatarFileName
+            );
+
+            BufferedImage rgbImage = new BufferedImage(
+                image.getWidth(),
+                image.getHeight(),
+                BufferedImage.TYPE_INT_RGB
+            );
+
+            Graphics2D graphics = rgbImage.createGraphics();
+
+            graphics.setColor(Color.WHITE);
+
+            graphics.fillRect(
+                0,
+                0,
+                rgbImage.getWidth(),
+                rgbImage.getHeight()
+            );
+
+            graphics.drawImage(image, 0, 0, null);
+            graphics.dispose();
+
+            boolean written = ImageIO.write(
+                rgbImage,
+                "jpg",
+                destination
+            );
+
+            if (!written) {
+
+                throw new IOException(
+                    "No JPEG image writer is available."
+                );
+            }
+
+            buyer.setAvatar("CUSTOM", avatarFileName);
+
+            marketplaceData.saveUsers();
+
+            displayBuyerAvatar(previewLabel);
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Your profile picture has been updated.",
+                "Avatar Updated",
+                JOptionPane.INFORMATION_MESSAGE
+            );
+
+            return true;
+
+        } catch (Exception ex) {
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Unable to save your profile picture:\n"
+                + ex.getMessage(),
+                "Avatar Error",
+                JOptionPane.ERROR_MESSAGE
+            );
+
+            return false;
+        }
+    }
+
+    // PURCHASE SELECTED OFFER
     private void purchaseSelectedOffer() {
 
         if (!buyer.isProfileConfigured()) {
@@ -1132,13 +1983,15 @@ public class BuyerDashboard extends JFrame {
             + selectedOffer.getSeller().getFullName()
             + "\nAvailable Units: "
             + String.format(
-                "%.2f", selectedOffer.getRemainingUnits()
+                "%.2f",
+                selectedOffer.getRemainingUnits()
             )
             + "\nYour Remaining Demand: "
             + String.format("%.2f", demand)
             + "\nPrice Per Unit: Rs. "
             + String.format(
-                "%.2f", selectedOffer.getPricePerUnit()
+                "%.2f",
+                selectedOffer.getPricePerUnit()
             )
             + "\n\nMaximum units you can purchase: "
             + String.format("%.2f", maximumPurchase)
@@ -1191,7 +2044,9 @@ public class BuyerDashboard extends JFrame {
             }
 
             marketplaceData.getTradingService().buyUnits(
-                buyer, selectedOffer, units
+                buyer,
+                selectedOffer,
+                units
             );
 
             marketplaceData.saveUsers();
@@ -1207,7 +2062,8 @@ public class BuyerDashboard extends JFrame {
                 + String.format("%.2f", totalCost)
                 + "\nRemaining Demand: "
                 + String.format(
-                    "%.2f", buyer.getRequiredUnits()
+                    "%.2f",
+                    buyer.getRequiredUnits()
                 ),
                 "Purchase Successful",
                 JOptionPane.INFORMATION_MESSAGE
@@ -1236,63 +2092,436 @@ public class BuyerDashboard extends JFrame {
         }
     }
 
-    // Creates dashboard information cards
+    // INFORMATION CARD
     private JPanel createInfoCard(
             String title,
             String value) {
 
-        JPanel card = new JPanel();
+        JPanel card = new JPanel(
+            new BorderLayout(0, 0)
+        );
 
         card.setBackground(panelColor);
-
-        card.setLayout(
-            new BoxLayout(card, BoxLayout.Y_AXIS)
-        );
+        card.setOpaque(true);
 
         card.setBorder(
-            BorderFactory.createEmptyBorder(20, 15, 20, 15)
+            BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(
+                    new Color(48, 76, 91), 1
+                ),
+                BorderFactory.createEmptyBorder(0, 0, 0, 0)
+            )
         );
 
-        JLabel titleLabel = new JLabel(title);
+        JPanel accentBar = new JPanel();
+
+        accentBar.setBackground(blueColor);
+
+        accentBar.setPreferredSize(
+            new Dimension(5, 1)
+        );
+
+        accentBar.setOpaque(true);
+
+        card.add(accentBar, BorderLayout.WEST);
+
+        JPanel content = new JPanel(
+            new GridLayout(2, 1, 0, 8)
+        );
+
+        content.setBackground(panelColor);
+        content.setOpaque(true);
+
+        content.setBorder(
+            BorderFactory.createEmptyBorder(
+                14, 8, 14, 8
+            )
+        );
+
+        JLabel titleLabel = new JLabel(
+            title,
+            SwingConstants.CENTER
+        );
 
         titleLabel.setFont(
-            new Font("Arial", Font.PLAIN, 14)
+            new Font("Segoe UI", Font.BOLD, 12)
         );
 
         titleLabel.setForeground(mutedColor);
 
-        titleLabel.setAlignmentX(
-            Component.CENTER_ALIGNMENT
+        JLabel valueLabel = new JLabel(
+            value,
+            SwingConstants.CENTER
         );
 
-        JLabel valueLabel = new JLabel(value);
-
         valueLabel.setFont(
-            new Font("Arial", Font.BOLD, 23)
+            new Font("Segoe UI", Font.BOLD, 23)
         );
 
         valueLabel.setForeground(blueColor);
 
-        valueLabel.setAlignmentX(
-            Component.CENTER_ALIGNMENT
+        content.add(titleLabel);
+        content.add(valueLabel);
+
+        card.add(content, BorderLayout.CENTER);
+
+        card.setPreferredSize(
+            new Dimension(300, 105)
         );
 
-        card.add(Box.createVerticalGlue());
-        card.add(titleLabel);
-        card.add(Box.createVerticalStrut(12));
-        card.add(valueLabel);
-        card.add(Box.createVerticalGlue());
+        card.setMinimumSize(
+            new Dimension(180, 105)
+        );
 
         return card;
     }
 
-    // Styles buyer information labels
+    // PROFILE LABEL STYLING
     private void styleProfileLabel(JLabel label) {
 
         label.setFont(
-            new Font("Arial", Font.PLAIN, 12)
+            new Font("Segoe UI", Font.PLAIN, 12)
         );
 
         label.setForeground(textColor);
+    }
+
+    // IMAGE CROP COMPONENT
+    private class CropPanel extends JPanel {
+
+        private static final long serialVersionUID = 1L;
+
+        private final BufferedImage sourceImage;
+
+        private double zoom = 1.0;
+        private double imageX;
+        private double imageY;
+        private double drawWidth;
+        private double drawHeight;
+
+        private boolean initialized = false;
+
+        private int previousMouseX;
+        private int previousMouseY;
+
+        private JLabel previewLabel;
+
+        CropPanel(BufferedImage sourceImage) {
+
+            this.sourceImage = sourceImage;
+
+            setPreferredSize(new Dimension(340, 340));
+            setMinimumSize(new Dimension(340, 340));
+            setBackground(Color.BLACK);
+
+            setBorder(
+                BorderFactory.createLineBorder(
+                    new Color(57, 79, 91), 2
+                )
+            );
+
+            addMouseListener(new MouseAdapter() {
+
+                @Override
+                public void mousePressed(MouseEvent e) {
+
+                    previousMouseX = e.getX();
+                    previousMouseY = e.getY();
+                }
+            });
+
+            addMouseMotionListener(new MouseAdapter() {
+
+                @Override
+                public void mouseDragged(MouseEvent e) {
+
+                    imageX += e.getX() - previousMouseX;
+                    imageY += e.getY() - previousMouseY;
+
+                    previousMouseX = e.getX();
+                    previousMouseY = e.getY();
+
+                    clampImagePosition();
+                    repaint();
+                    updatePreview();
+                }
+            });
+        }
+
+        void setPreviewLabel(JLabel label) {
+
+            previewLabel = label;
+            updatePreview();
+        }
+
+        private void calculateImageSize() {
+
+            if (getWidth() <= 0 || getHeight() <= 0) {
+                return;
+            }
+
+            double baseScale = Math.max(
+                getWidth() / (double) sourceImage.getWidth(),
+                getHeight() / (double) sourceImage.getHeight()
+            );
+
+            double scale = baseScale * zoom;
+
+            drawWidth = sourceImage.getWidth() * scale;
+            drawHeight = sourceImage.getHeight() * scale;
+
+            if (!initialized) {
+
+                imageX = (getWidth() - drawWidth) / 2.0;
+                imageY = (getHeight() - drawHeight) / 2.0;
+
+                initialized = true;
+            }
+        }
+
+        void setZoom(double newZoom) {
+
+            calculateImageSize();
+
+            double centerX = getWidth() / 2.0;
+            double centerY = getHeight() / 2.0;
+
+            double imagePointX =
+                (centerX - imageX) / drawWidth;
+
+            double imagePointY =
+                (centerY - imageY) / drawHeight;
+
+            zoom = newZoom;
+
+            double baseScale = Math.max(
+                getWidth() / (double) sourceImage.getWidth(),
+                getHeight() / (double) sourceImage.getHeight()
+            );
+
+            double scale = baseScale * zoom;
+
+            drawWidth = sourceImage.getWidth() * scale;
+            drawHeight = sourceImage.getHeight() * scale;
+
+            imageX = centerX - imagePointX * drawWidth;
+            imageY = centerY - imagePointY * drawHeight;
+
+            clampImagePosition();
+            repaint();
+            updatePreview();
+        }
+
+        private void clampImagePosition() {
+
+            if (drawWidth <= 0 || drawHeight <= 0) {
+                return;
+            }
+
+            imageX = Math.min(
+                0,
+                Math.max(getWidth() - drawWidth, imageX)
+            );
+
+            imageY = Math.min(
+                0,
+                Math.max(getHeight() - drawHeight, imageY)
+            );
+        }
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+
+            super.paintComponent(graphics);
+
+            if (sourceImage == null) {
+                return;
+            }
+
+            calculateImageSize();
+            clampImagePosition();
+
+            Graphics2D g2 =
+                (Graphics2D) graphics.create();
+
+            g2.setRenderingHint(
+                RenderingHints.KEY_INTERPOLATION,
+                RenderingHints.VALUE_INTERPOLATION_BICUBIC
+            );
+
+            g2.drawImage(
+                sourceImage,
+                (int) imageX,
+                (int) imageY,
+                (int) drawWidth,
+                (int) drawHeight,
+                null
+            );
+
+            g2.dispose();
+        }
+
+        BufferedImage getCroppedImage(int outputSize) {
+
+            calculateImageSize();
+
+            if (drawWidth <= 0 || drawHeight <= 0) {
+                return null;
+            }
+
+            double scaleX =
+                drawWidth / sourceImage.getWidth();
+
+            double scaleY =
+                drawHeight / sourceImage.getHeight();
+
+            int sourceX = (int) Math.round(-imageX / scaleX);
+            int sourceY = (int) Math.round(-imageY / scaleY);
+
+            int sourceWidth = (int) Math.round(
+                getWidth() / scaleX
+            );
+
+            int sourceHeight = (int) Math.round(
+                getHeight() / scaleY
+            );
+
+            sourceX = Math.max(0, sourceX);
+            sourceY = Math.max(0, sourceY);
+
+            sourceWidth = Math.min(
+                sourceWidth,
+                sourceImage.getWidth() - sourceX
+            );
+
+            sourceHeight = Math.min(
+                sourceHeight,
+                sourceImage.getHeight() - sourceY
+            );
+
+            int cropSize = Math.min(
+                sourceWidth,
+                sourceHeight
+            );
+
+            if (cropSize <= 0) {
+                return null;
+            }
+
+            BufferedImage cropped = sourceImage.getSubimage(
+                sourceX,
+                sourceY,
+                cropSize,
+                cropSize
+            );
+
+            BufferedImage output = new BufferedImage(
+                outputSize,
+                outputSize,
+                BufferedImage.TYPE_INT_RGB
+            );
+
+            Graphics2D g2 = output.createGraphics();
+
+            g2.setRenderingHint(
+                RenderingHints.KEY_INTERPOLATION,
+                RenderingHints.VALUE_INTERPOLATION_BICUBIC
+            );
+
+            g2.drawImage(
+                cropped,
+                0,
+                0,
+                outputSize,
+                outputSize,
+                null
+            );
+
+            g2.dispose();
+
+            return output;
+        }
+
+        private void updatePreview() {
+
+            if (previewLabel == null
+                    || getWidth() <= 0
+                    || getHeight() <= 0) {
+
+                return;
+            }
+
+            BufferedImage preview = getCroppedImage(120);
+
+            if (preview != null) {
+
+                previewLabel.setIcon(
+                    new ImageIcon(preview)
+                );
+            }
+        }
+    }
+
+    // ROUNDED BUTTON
+    private static class RoundedButton extends JButton {
+
+        private static final long serialVersionUID = 1L;
+
+        RoundedButton(String text) {
+
+            super(text);
+
+            setFocusPainted(false);
+            setContentAreaFilled(false);
+            setOpaque(false);
+            setBorderPainted(false);
+
+            setBorder(
+                BorderFactory.createEmptyBorder(
+                    10, 18, 10, 18
+                )
+            );
+
+            setCursor(
+                Cursor.getPredefinedCursor(
+                    Cursor.HAND_CURSOR
+                )
+            );
+        }
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+
+            Graphics2D g2 =
+                (Graphics2D) graphics.create();
+
+            g2.setRenderingHint(
+                RenderingHints.KEY_ANTIALIASING,
+                RenderingHints.VALUE_ANTIALIAS_ON
+            );
+
+            Color fill = getBackground();
+
+            if (getModel().isPressed()) {
+                fill = fill.darker();
+            } else if (getModel().isRollover()) {
+                fill = fill.brighter();
+            }
+
+            g2.setColor(fill);
+
+            g2.fillRoundRect(
+                0,
+                0,
+                getWidth(),
+                getHeight(),
+                22,
+                22
+            );
+
+            g2.dispose();
+
+            super.paintComponent(graphics);
+        }
     }
 }

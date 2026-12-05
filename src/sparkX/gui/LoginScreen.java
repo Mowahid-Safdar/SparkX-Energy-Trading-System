@@ -16,12 +16,12 @@ public class LoginScreen extends JFrame {
     private JTextField emailField;
     private JPasswordField passwordField;
 
-    private final Color backgroundColor = new Color(16, 20, 24);
-    private final Color panelColor = new Color(27, 35, 43);
-    private final Color greenColor = new Color(0, 199, 129);
-    private final Color blueColor = new Color(49, 139, 255);
-    private final Color textColor = new Color(241, 245, 249);
-    private final Color mutedColor = new Color(154, 168, 181);
+    private final Color backgroundColor = new Color(16, 28, 41);
+    private final Color panelColor = new Color(23, 43, 56);
+    private final Color greenColor = new Color(0, 201, 141);
+    private final Color blueColor = new Color(53, 184, 197);
+    private final Color textColor = new Color(234, 241, 245);
+    private final Color mutedColor = new Color(166, 184, 194);
 
     private final int contentWidth = 330;
 
@@ -30,10 +30,10 @@ public class LoginScreen extends JFrame {
         this.marketplaceData = marketplaceData;
 
         setTitle("SparkX - Login");
-        setSize(550, 600);
+        setSize(620, 680);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
-        setResizable(false);
+        setResizable(true);
 
         getContentPane().setBackground(backgroundColor);
 
@@ -54,7 +54,7 @@ public class LoginScreen extends JFrame {
 
         // TITLE
         JLabel titleLabel = new JLabel("Welcome Back");
-        titleLabel.setFont(new Font("Arial", Font.BOLD, 27));
+        titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 27));
         titleLabel.setForeground(textColor);
         titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
@@ -63,7 +63,7 @@ public class LoginScreen extends JFrame {
             "Login to your SparkX account"
         );
 
-        subtitleLabel.setFont(new Font("Arial", Font.PLAIN, 13));
+        subtitleLabel.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         subtitleLabel.setForeground(mutedColor);
         subtitleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
@@ -91,12 +91,21 @@ public class LoginScreen extends JFrame {
         styleTextField(passwordField);
         formPanel.add(passwordField);
 
-        formPanel.add(Box.createVerticalStrut(35));
+        JCheckBox showPasswordCheckBox = new JCheckBox("Show password");
+        showPasswordCheckBox.setBackground(panelColor);
+        showPasswordCheckBox.setForeground(mutedColor);
+        showPasswordCheckBox.setFocusPainted(false);
+        showPasswordCheckBox.setAlignmentX(Component.CENTER_ALIGNMENT);
+        showPasswordCheckBox.addActionListener(event ->
+            passwordField.setEchoChar(showPasswordCheckBox.isSelected() ? (char) 0 : '\u2022'));
+        formPanel.add(showPasswordCheckBox);
+
+        formPanel.add(Box.createVerticalStrut(25));
 
         // LOGIN BUTTON
         JButton loginButton = new JButton("LOGIN");
 
-        loginButton.setFont(new Font("Arial", Font.BOLD, 14));
+        loginButton.setFont(new Font("Segoe UI", Font.BOLD, 14));
         loginButton.setBackground(blueColor);
         loginButton.setForeground(Color.WHITE);
         loginButton.setFocusPainted(false);
@@ -113,9 +122,9 @@ public class LoginScreen extends JFrame {
         formPanel.add(Box.createVerticalStrut(15));
 
         // BACK BUTTON
-        JButton backButton = new JButton("Back to Welcome");
+        JButton backButton = new JButton("← BACK TO HOME");
 
-        backButton.setFont(new Font("Arial", Font.PLAIN, 13));
+        backButton.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         backButton.setForeground(greenColor);
         backButton.setBackground(panelColor);
         backButton.setBorderPainted(false);
@@ -133,7 +142,10 @@ public class LoginScreen extends JFrame {
 
         add(mainPanel);
 
+        SparkXTheme.apply(this);
+
         setVisible(true);
+        SparkXTheme.maximize(this);
     }
 
     // Creates consistently sized labels
@@ -141,7 +153,7 @@ public class LoginScreen extends JFrame {
 
         JLabel label = new JLabel(text);
 
-        label.setFont(new Font("Arial", Font.BOLD, 13));
+        label.setFont(new Font("Segoe UI", Font.BOLD, 13));
         label.setForeground(textColor);
         label.setHorizontalAlignment(SwingConstants.LEFT);
 
@@ -167,7 +179,7 @@ public class LoginScreen extends JFrame {
     // Applies consistent styling and dimensions
     private void styleTextField(JTextField field) {
 
-        field.setFont(new Font("Arial", Font.PLAIN, 14));
+        field.setFont(new Font("Segoe UI", Font.PLAIN, 14));
 
         field.setBackground(backgroundColor);
         field.setForeground(textColor);

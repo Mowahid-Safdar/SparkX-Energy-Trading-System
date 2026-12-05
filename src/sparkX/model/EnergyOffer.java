@@ -11,7 +11,7 @@ public class EnergyOffer {
     private double remainingUnits;
     private double pricePerUnit;
     private LocalDateTime createdAt;
-    private boolean active;
+    private OfferStatus status;
 
     // Normal constructor: creates a new marketplace offer
     public EnergyOffer(String offerId, Seller seller,
@@ -41,47 +41,52 @@ public class EnergyOffer {
         this.remainingUnits = offeredUnits;
         this.pricePerUnit = pricePerUnit;
         this.createdAt = LocalDateTime.now();
-        this.active = true;
+        this.status = OfferStatus.ACTIVE;
     }
 
-    // Restoration constructor: restores an existing offer
+    // Backward-compatible restoration constructor for file versions 1-3.
     public EnergyOffer(String offerId, Seller seller,
                        double offeredUnits, double remainingUnits,
                        double pricePerUnit, LocalDateTime createdAt,
                        boolean active, boolean restoring) {
+        this(offerId, seller, offeredUnits, remainingUnits, pricePerUnit,
+            createdAt, active
+                ? (remainingUnits < offeredUnits
+                    ? OfferStatus.PARTIALLY_FILLED : OfferStatus.ACTIVE)
+                : (remainingUnits == 0 ? OfferStatus.FILLED : OfferStatus.CANCELLED),
+            restoring);
+    }
 
-        if (!restoring
-                || offerId == null
-                || offerId.trim().isEmpty()
-                || seller == null
-                || !Double.isFinite(offeredUnits)
-                || !Double.isFinite(remainingUnits)
-                || !Double.isFinite(pricePerUnit)
-                || offeredUnits <= 0
-                || remainingUnits < 0
-                || remainingUnits > offeredUnits
-                || pricePerUnit <= 0
-                || createdAt == null
-                || (active && remainingUnits <= 0)) {
-
-            throw new IllegalArgumentException(
-                "Invalid saved energy offer."
-            );
+    // Current restoration constructor stores the precise lifecycle state.
+    public EnergyOffer(String offerId, Seller seller,
+                       double offeredUnits, double remainingUnits,
+                       double pricePerUnit, LocalDateTime createdAt,
+                       OfferStatus status, boolean restoring) {
+        if (!restoring || offerId == null || offerId.trim().isEmpty()
+                || seller == null || !Double.isFinite(offeredUnits)
+                || !Double.isFinite(remainingUnits) || !Double.isFinite(pricePerUnit)
+                || offeredUnits <= 0 || remainingUnits < 0
+                || remainingUnits > offeredUnits || pricePerUnit <= 0
+                || createdAt == null || status == null
+                || ((status == OfferStatus.ACTIVE || status == OfferStatus.PARTIALLY_FILLED)
+                    && remainingUnits <= 0)
+                || (status == OfferStatus.FILLED && remainingUnits != 0)
+                || (status == OfferStatus.CANCELLED && remainingUnits != 0)) {
+            throw new IllegalArgumentException("Invalid saved energy offer.");
         }
-
         this.offerId = offerId;
         this.seller = seller;
         this.offeredUnits = offeredUnits;
         this.remainingUnits = remainingUnits;
         this.pricePerUnit = pricePerUnit;
         this.createdAt = createdAt;
-        this.active = active;
+        this.status = status;
     }
 
     // Records a sale
     public boolean recordSale(double units) {
 
-        if (!active || units <= 0 || units > remainingUnits) {
+        if (!isActive() || units <= 0 || units > remainingUnits) {
             return false;
         }
 
@@ -92,7 +97,9 @@ public class EnergyOffer {
         remainingUnits -= units;
 
         if (remainingUnits == 0) {
-            active = false;
+            status = OfferStatus.FILLED;
+        } else {
+            status = OfferStatus.PARTIALLY_FILLED;
         }
 
         return true;
@@ -101,14 +108,14 @@ public class EnergyOffer {
     // Cancels an offer
     public void cancelOffer() {
 
-        if (!active) {
+        if (!isActive()) {
             return;
         }
 
         seller.releaseReservedUnits(remainingUnits);
 
         remainingUnits = 0;
-        active = false;
+        status = OfferStatus.CANCELLED;
     }
 
     public String getOfferId() {
@@ -136,7 +143,12 @@ public class EnergyOffer {
     }
 
     public boolean isActive() {
-        return active;
+        return status == OfferStatus.ACTIVE
+            || status == OfferStatus.PARTIALLY_FILLED;
+    }
+
+    public OfferStatus getStatus() {
+        return status;
     }
 
     public double getOfferValue() {

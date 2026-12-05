@@ -1,7 +1,7 @@
 
 package sparkX.model;
 
-public class Seller extends User {
+public class Seller extends MarketplaceParticipant implements EnergyProducer {
 
     private String sellerType;
     private String energySource;
@@ -29,8 +29,8 @@ public class Seller extends User {
 
         super(userId, fullName, email, password);
 
-        sellerType = "Not configured";
-        energySource = "Not configured";
+        sellerType = ProfileConfigurable.UNCONFIGURED_PROFILE;
+        energySource = ProfileConfigurable.UNCONFIGURED_PROFILE;
 
         generationCapacityKw = 0;
         operatingHours = 0;
@@ -56,8 +56,8 @@ public class Seller extends User {
 
         super(userId, fullName, email);
 
-        this.sellerType = "Not configured";
-        this.energySource = "Not configured";
+        this.sellerType = ProfileConfigurable.UNCONFIGURED_PROFILE;
+        this.energySource = ProfileConfigurable.UNCONFIGURED_PROFILE;
 
         configureProfile(
             sellerType,
@@ -114,14 +114,13 @@ public class Seller extends User {
             );
         }
 
-        boolean configured = !sellerType.equals("Not configured")
-                && !energySource.equals("Not configured");
+        boolean configured = !sellerType.equals(ProfileConfigurable.UNCONFIGURED_PROFILE)
+                && !energySource.equals(ProfileConfigurable.UNCONFIGURED_PROFILE);
 
         if (configured
                 && (generationCapacityKw <= 0
                 || operatingHours <= 0
-                || performanceRatio <= 0
-                || pricePerUnit <= 0)) {
+                || performanceRatio <= 0)) {
 
             throw new IllegalArgumentException(
                 "Invalid saved seller profile."
@@ -146,10 +145,51 @@ public class Seller extends User {
 
     @Override
     public String getRole() {
-        return "Seller";
+        return UserRole.SELLER.getDisplayName();
     }
 
-    // Saves or updates seller profile information
+    @Override
+    public UserRole getUserRole() {
+        return UserRole.SELLER;
+    }
+
+    // Configures seller profile without a default selling price
+    public void configureProfile(
+            String sellerType,
+            String energySource,
+            double generationCapacityKw,
+            double operatingHours,
+            double performanceRatio,
+            double ownConsumptionUnits) {
+
+        if (sellerType == null || sellerType.trim().isEmpty()
+                || energySource == null || energySource.trim().isEmpty()
+                || generationCapacityKw <= 0
+                || operatingHours <= 0 || operatingHours > 24
+                || performanceRatio <= 0 || performanceRatio > 1
+                || ownConsumptionUnits < 0
+                || !Double.isFinite(generationCapacityKw)
+                || !Double.isFinite(operatingHours)
+                || !Double.isFinite(performanceRatio)
+                || !Double.isFinite(ownConsumptionUnits)) {
+
+            throw new IllegalArgumentException(
+                "Invalid seller profile information."
+            );
+        }
+
+        this.sellerType = sellerType;
+        this.energySource = energySource;
+        this.generationCapacityKw = generationCapacityKw;
+        this.operatingHours = operatingHours;
+        this.performanceRatio = performanceRatio;
+        this.ownConsumptionUnits = ownConsumptionUnits;
+
+        // No default selling price is configured in the profile.
+        this.pricePerUnit = 0;
+    }
+
+    // Retained for compatibility with older constructors and code.
     public void configureProfile(
             String sellerType,
             String energySource,
@@ -159,34 +199,24 @@ public class Seller extends User {
             double ownConsumptionUnits,
             double pricePerUnit) {
 
-        if (sellerType == null || sellerType.trim().isEmpty()
-                || energySource == null || energySource.trim().isEmpty()
-                || generationCapacityKw <= 0
-                || operatingHours <= 0 || operatingHours > 24
-                || performanceRatio <= 0 || performanceRatio > 1
-                || ownConsumptionUnits < 0
-                || pricePerUnit <= 0
-                || !Double.isFinite(generationCapacityKw)
-                || !Double.isFinite(operatingHours)
-                || !Double.isFinite(performanceRatio)
-                || !Double.isFinite(ownConsumptionUnits)
-                || !Double.isFinite(pricePerUnit)) {
+        configureProfile(
+            sellerType,
+            energySource,
+            generationCapacityKw,
+            operatingHours,
+            performanceRatio,
+            ownConsumptionUnits
+        );
 
+        if (!Double.isFinite(pricePerUnit) || pricePerUnit < 0) {
             throw new IllegalArgumentException(
-                "Invalid seller profile information."
+                "Invalid selling price."
             );
         }
 
-        this.sellerType = sellerType;
-        this.energySource = energySource;
-
-        this.generationCapacityKw = generationCapacityKw;
-        this.operatingHours = operatingHours;
-        this.performanceRatio = performanceRatio;
-        this.ownConsumptionUnits = ownConsumptionUnits;
-
         this.pricePerUnit = pricePerUnit;
     }
+
 
     // Generates estimated daily energy
     public double generateDailyEnergy() {
@@ -261,8 +291,8 @@ public class Seller extends User {
     // Checks whether the seller has configured their profile
     public boolean isProfileConfigured() {
 
-        return !sellerType.equals("Not configured")
-                && !energySource.equals("Not configured");
+        return !sellerType.equals(ProfileConfigurable.UNCONFIGURED_PROFILE)
+                && !energySource.equals(ProfileConfigurable.UNCONFIGURED_PROFILE);
     }
 
     // Getters

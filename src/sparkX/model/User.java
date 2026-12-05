@@ -4,7 +4,6 @@ package sparkX.model;
 import java.security.SecureRandom;
 import java.security.MessageDigest;
 import java.security.GeneralSecurityException;
-
 import java.util.Base64;
 
 import javax.crypto.SecretKeyFactory;
@@ -15,6 +14,9 @@ public abstract class User {
     private String userId;
     private String fullName;
     private String email;
+
+    private String avatarType = "NONE";
+    private String avatarReference = "";
 
     private String password;
 
@@ -70,7 +72,6 @@ public abstract class User {
     private String hashPassword(String plainPassword) {
 
         try {
-
             byte[] salt = new byte[SALT_LENGTH];
 
             SecureRandom random = new SecureRandom();
@@ -110,7 +111,6 @@ public abstract class User {
         }
 
         try {
-
             String[] parts = password.split("\\$");
 
             if (parts.length != 4
@@ -156,7 +156,6 @@ public abstract class User {
             );
 
         } catch (GeneralSecurityException | IllegalArgumentException e) {
-
             return false;
         }
     }
@@ -176,6 +175,62 @@ public abstract class User {
 
     public String getEmail() {
         return email;
+    }
+
+    // Avatar information
+    public String getAvatarType() {
+        return avatarType;
+    }
+
+    public String getAvatarReference() {
+        return avatarReference;
+    }
+
+    public void setAvatar(String avatarType, String avatarReference) {
+
+        if (avatarType == null) {
+            throw new IllegalArgumentException(
+                "Avatar type cannot be null."
+            );
+        }
+
+        if (!avatarType.equals("NONE")
+                && !avatarType.equals("BUILT_IN")
+                && !avatarType.equals("CUSTOM")) {
+
+            throw new IllegalArgumentException(
+                "Invalid avatar type."
+            );
+        }
+
+        if (avatarType.equals("NONE")) {
+            this.avatarType = "NONE";
+            this.avatarReference = "";
+            return;
+        }
+
+        if (avatarReference == null
+                || avatarReference.trim().isEmpty()) {
+
+            throw new IllegalArgumentException(
+                "Avatar reference cannot be empty."
+            );
+        }
+
+        String reference = avatarReference.trim();
+
+        // Prevent references containing directory paths
+        if (reference.contains("/")
+                || reference.contains("\\")
+                || reference.contains("..")) {
+
+            throw new IllegalArgumentException(
+                "Invalid avatar reference."
+            );
+        }
+
+        this.avatarType = avatarType;
+        this.avatarReference = reference;
     }
 
     public abstract String getRole();

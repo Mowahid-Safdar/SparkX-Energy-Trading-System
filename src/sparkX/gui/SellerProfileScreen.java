@@ -19,13 +19,12 @@ public class SellerProfileScreen extends JFrame {
     private JTextField hoursField;
     private JTextField performanceField;
     private JTextField consumptionField;
-    private JTextField priceField;
 
-    private Color backgroundColor = new Color(16, 20, 24);
-    private Color panelColor = new Color(27, 35, 43);
-    private Color greenColor = new Color(0, 199, 129);
-    private Color textColor = new Color(241, 245, 249);
-    private Color mutedColor = new Color(154, 168, 181);
+    private Color backgroundColor = new Color(16, 28, 41);
+    private Color panelColor = new Color(23, 43, 56);
+    private Color greenColor = new Color(0, 201, 141);
+    private Color textColor = new Color(234, 241, 245);
+    private Color mutedColor = new Color(166, 184, 194);
 
     public SellerProfileScreen(
             Seller seller,
@@ -35,10 +34,10 @@ public class SellerProfileScreen extends JFrame {
         this.marketplaceData = marketplaceData;
 
         setTitle("SparkX - Configure Seller Profile");
-        setSize(650, 700);
+        setSize(740, 780);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
-        setResizable(false);
+        setResizable(true);
 
         getContentPane().setBackground(backgroundColor);
         setLayout(new BorderLayout(15, 15));
@@ -57,7 +56,7 @@ public class SellerProfileScreen extends JFrame {
 
         JLabel titleLabel = new JLabel("Seller Profile");
 
-        titleLabel.setFont(new Font("Arial", Font.BOLD, 26));
+        titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 26));
         titleLabel.setForeground(greenColor);
         titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
@@ -65,7 +64,7 @@ public class SellerProfileScreen extends JFrame {
             "Configure your energy generation details"
         );
 
-        subtitleLabel.setFont(new Font("Arial", Font.PLAIN, 14));
+        subtitleLabel.setFont(new Font("Segoe UI", Font.PLAIN, 14));
         subtitleLabel.setForeground(mutedColor);
         subtitleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
@@ -76,7 +75,7 @@ public class SellerProfileScreen extends JFrame {
         add(headerPanel, BorderLayout.NORTH);
 
         // FORM
-        JPanel formPanel = new JPanel(new GridLayout(7, 2, 15, 18));
+        JPanel formPanel = new JPanel(new GridLayout(6, 2, 15, 18));
 
         formPanel.setBackground(panelColor);
         formPanel.setBorder(
@@ -104,7 +103,6 @@ public class SellerProfileScreen extends JFrame {
         hoursField = new JTextField();
         performanceField = new JTextField();
         consumptionField = new JTextField();
-        priceField = new JTextField();
 
         addFormRow(formPanel, "Seller Type", sellerTypeBox);
         addFormRow(formPanel, "Energy Source", energySourceBox);
@@ -112,7 +110,6 @@ public class SellerProfileScreen extends JFrame {
         addFormRow(formPanel, "Operating Hours (per day)", hoursField);
         addFormRow(formPanel, "Performance Ratio (0–1)", performanceField);
         addFormRow(formPanel, "Own Consumption (units)", consumptionField);
-        addFormRow(formPanel, "Selling Price (Rs./unit)", priceField);
 
         add(formPanel, BorderLayout.CENTER);
 
@@ -145,7 +142,10 @@ public class SellerProfileScreen extends JFrame {
 
         loadExistingProfile();
 
+        SparkXTheme.apply(this);
+
         setVisible(true);
+        SparkXTheme.maximize(this);
     }
 
     private void addFormRow(
@@ -153,10 +153,10 @@ public class SellerProfileScreen extends JFrame {
 
         JLabel label = new JLabel(labelText);
 
-        label.setFont(new Font("Arial", Font.PLAIN, 14));
+        label.setFont(new Font("Segoe UI", Font.PLAIN, 14));
         label.setForeground(textColor);
 
-        field.setFont(new Font("Arial", Font.PLAIN, 14));
+        field.setFont(new Font("Segoe UI", Font.PLAIN, 14));
 
         panel.add(label);
         panel.add(field);
@@ -186,10 +186,6 @@ public class SellerProfileScreen extends JFrame {
         consumptionField.setText(
             String.valueOf(seller.getOwnConsumptionUnits())
         );
-
-        priceField.setText(
-            String.valueOf(seller.getPricePerUnit())
-        );
     }
 
     private void saveProfile() {
@@ -214,17 +210,13 @@ public class SellerProfileScreen extends JFrame {
             double consumption =
                 Double.parseDouble(consumptionField.getText().trim());
 
-            double price =
-                Double.parseDouble(priceField.getText().trim());
-
             seller.configureProfile(
                 sellerType,
                 energySource,
                 capacity,
                 hours,
                 performance,
-                consumption,
-                price
+                consumption
             );
 
             // Save updated seller information to the local file

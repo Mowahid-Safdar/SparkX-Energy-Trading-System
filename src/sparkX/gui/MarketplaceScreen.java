@@ -14,12 +14,12 @@ public class MarketplaceScreen extends JFrame {
     private MarketplaceData marketplaceData;
     private Buyer buyer;
 
-    private Color backgroundColor = new Color(16, 20, 24);
-    private Color panelColor = new Color(27, 35, 43);
-    private Color blueColor = new Color(49, 139, 255);
-    private Color greenColor = new Color(0, 199, 129);
-    private Color textColor = new Color(241, 245, 249);
-    private Color mutedColor = new Color(154, 168, 181);
+    private Color backgroundColor = new Color(16, 28, 41);
+    private Color panelColor = new Color(23, 43, 56);
+    private Color blueColor = new Color(53, 184, 197);
+    private Color greenColor = new Color(0, 201, 141);
+    private Color textColor = new Color(234, 241, 245);
+    private Color mutedColor = new Color(166, 184, 194);
 
     private JPanel offersPanel;
 
@@ -31,7 +31,7 @@ public class MarketplaceScreen extends JFrame {
         this.buyer = buyer;
 
         setTitle("SparkX - Energy Marketplace");
-        setSize(950, 650);
+        setSize(1120, 740);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
 
@@ -49,7 +49,7 @@ public class MarketplaceScreen extends JFrame {
         JLabel titleLabel = new JLabel("Energy Marketplace");
 
         titleLabel.setFont(
-            new Font("Arial", Font.BOLD, 25)
+            new Font("Segoe UI", Font.BOLD, 25)
         );
 
         titleLabel.setForeground(blueColor);
@@ -59,7 +59,7 @@ public class MarketplaceScreen extends JFrame {
         );
 
         subtitleLabel.setFont(
-            new Font("Arial", Font.PLAIN, 14)
+            new Font("Segoe UI", Font.PLAIN, 14)
         );
 
         subtitleLabel.setForeground(mutedColor);
@@ -96,7 +96,10 @@ public class MarketplaceScreen extends JFrame {
 
         refreshOffers();
 
+        SparkXTheme.apply(this);
+
         setVisible(true);
+        SparkXTheme.maximize(this);
     }
 
     // Loads all active marketplace offers
@@ -135,7 +138,7 @@ public class MarketplaceScreen extends JFrame {
             );
 
             emptyLabel.setFont(
-                new Font("Arial", Font.PLAIN, 16)
+                new Font("Segoe UI", Font.PLAIN, 16)
             );
 
             emptyLabel.setForeground(mutedColor);
@@ -162,7 +165,7 @@ public class MarketplaceScreen extends JFrame {
         card.setBorder(
             BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(
-                    new Color(55, 68, 80)
+                    new Color(65, 91, 104)
                 ),
                 BorderFactory.createEmptyBorder(20, 25, 20, 25)
             )
@@ -186,7 +189,7 @@ public class MarketplaceScreen extends JFrame {
         );
 
         offerIdLabel.setFont(
-            new Font("Arial", Font.BOLD, 17)
+            new Font("Segoe UI", Font.BOLD, 17)
         );
 
         offerIdLabel.setForeground(blueColor);
@@ -221,7 +224,7 @@ public class MarketplaceScreen extends JFrame {
         JButton buyButton = new JButton("BUY UNITS");
 
         buyButton.setFont(
-            new Font("Arial", Font.BOLD, 13)
+            new Font("Segoe UI", Font.BOLD, 13)
         );
 
         buyButton.setBackground(greenColor);
@@ -242,7 +245,7 @@ public class MarketplaceScreen extends JFrame {
     private void styleOfferLabel(JLabel label) {
 
         label.setFont(
-            new Font("Arial", Font.PLAIN, 13)
+            new Font("Segoe UI", Font.PLAIN, 13)
         );
 
         label.setForeground(textColor);

@@ -1,7 +1,7 @@
 
 package sparkX.model;
 
-public class Buyer extends User {
+public class Buyer extends MarketplaceParticipant implements EnergyConsumer {
 
     private String consumerType;
     private double requiredUnits;
@@ -19,7 +19,7 @@ public class Buyer extends User {
 
         super(userId, fullName, email, password);
 
-        consumerType = "Not configured";
+        consumerType = ProfileConfigurable.UNCONFIGURED_PROFILE;
         requiredUnits = 0;
         maxPricePerUnit = 0;
         totalSpent = 0;
@@ -33,7 +33,7 @@ public class Buyer extends User {
 
         super(userId, fullName, email);
 
-        this.consumerType = "Not configured";
+        this.consumerType = ProfileConfigurable.UNCONFIGURED_PROFILE;
         this.requiredUnits = 0;
         this.maxPricePerUnit = 0;
         this.totalSpent = 0;
@@ -77,7 +77,12 @@ public class Buyer extends User {
 
     @Override
     public String getRole() {
-        return "Buyer";
+        return UserRole.BUYER.getDisplayName();
+    }
+
+    @Override
+    public UserRole getUserRole() {
+        return UserRole.BUYER;
     }
 
     // Configures buyer marketplace requirements
@@ -105,7 +110,7 @@ public class Buyer extends User {
 
     // Checks whether buyer profile has been configured
     public boolean isProfileConfigured() {
-        return !consumerType.equals("Not configured")
+        return !consumerType.equals(ProfileConfigurable.UNCONFIGURED_PROFILE)
             && maxPricePerUnit > 0;
     }
 

@@ -5,25 +5,23 @@ import sparkX.model.Buyer;
 import sparkX.model.EnergyOffer;
 import sparkX.model.Seller;
 import sparkX.model.Transaction;
+import sparkX.util.ActivityLogger;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Collections;
 
 public class TradingService {
 
-    private EnergyOffer[] offers;
-    private Transaction[] transactions;
-
-    private int offerCount;
-    private int transactionCount;
+    private final List<EnergyOffer> offers;
+    private final List<Transaction> transactions;
 
     private int nextOfferId;
     private int nextTransactionId;
 
     public TradingService() {
 
-        offers = new EnergyOffer[100];
-        transactions = new Transaction[500];
-
-        offerCount = 0;
-        transactionCount = 0;
+        offers = new ArrayList<>();
+        transactions = new ArrayList<>();
 
         nextOfferId = 1;
         nextTransactionId = 1;
@@ -53,22 +51,18 @@ public class TradingService {
             );
         }
 
-        if (offerCount >= offers.length) {
-            throw new IllegalStateException(
-                "Marketplace offer capacity is full."
-            );
-        }
-
         String offerId = "OFF-" + nextOfferId;
 
         EnergyOffer offer = new EnergyOffer(
             offerId, seller, units, pricePerUnit
         );
 
-        offers[offerCount] = offer;
+        offers.add(offer);
 
-        offerCount++;
         nextOfferId++;
+        ActivityLogger.log("Published offer " + offerId + " by seller "
+            + seller.getUserId() + ": " + units + " units at Rs. "
+            + pricePerUnit + " per unit.");
 
         return offer;
     }
@@ -85,9 +79,9 @@ public class TradingService {
 
         boolean offerExists = false;
 
-        for (int i = 0; i < offerCount; i++) {
+        for (int i = 0; i < offers.size(); i++) {
 
-            if (offers[i] == offer) {
+            if (offers.get(i) == offer) {
                 offerExists = true;
                 break;
             }
@@ -126,12 +120,6 @@ public class TradingService {
             );
         }
 
-        if (transactionCount >= transactions.length) {
-            throw new IllegalStateException(
-                "Transaction history is full."
-            );
-        }
-
         // Record sale and update seller earnings.
         if (!offer.recordSale(units)) {
             throw new IllegalStateException(
@@ -160,10 +148,12 @@ public class TradingService {
             offer.getPricePerUnit()
         );
 
-        transactions[transactionCount] = transaction;
+        transactions.add(transaction);
 
-        transactionCount++;
         nextTransactionId++;
+        ActivityLogger.log("Completed transaction " + transactionId
+            + " for buyer " + buyer.getUserId() + " against offer "
+            + offer.getOfferId() + ".");
 
         return transaction;
     }
@@ -179,9 +169,9 @@ public class TradingService {
 
         boolean offerExists = false;
 
-        for (int i = 0; i < offerCount; i++) {
+        for (int i = 0; i < offers.size(); i++) {
 
-            if (offers[i] == offer) {
+            if (offers.get(i) == offer) {
                 offerExists = true;
                 break;
             }
@@ -200,6 +190,7 @@ public class TradingService {
         }
 
         offer.cancelOffer();
+        ActivityLogger.log("Cancelled offer " + offer.getOfferId() + ".");
     }
 
     // Restore an offer from saved data.
@@ -211,18 +202,12 @@ public class TradingService {
             );
         }
 
-        if (offerCount >= offers.length) {
-            throw new IllegalStateException(
-                "Marketplace offer capacity reached."
-            );
-        }
-
         String offerId = offer.getOfferId();
 
         // Prevent duplicate offer IDs.
-        for (int i = 0; i < offerCount; i++) {
+        for (int i = 0; i < offers.size(); i++) {
 
-            if (offers[i].getOfferId().equals(offerId)) {
+            if (offers.get(i).getOfferId().equals(offerId)) {
                 throw new IllegalArgumentException(
                     "Duplicate restored offer ID."
                 );
@@ -251,8 +236,7 @@ public class TradingService {
             }
         }
 
-        offers[offerCount] = offer;
-        offerCount++;
+        offers.add(offer);
 
         if (restoredId >= nextOfferId) {
             nextOfferId = restoredId + 1;
@@ -268,19 +252,13 @@ public class TradingService {
             );
         }
 
-        if (transactionCount >= transactions.length) {
-            throw new IllegalStateException(
-                "Transaction history capacity reached."
-            );
-        }
-
         String transactionId =
             transaction.getTransactionId();
 
         // Prevent duplicate transaction IDs.
-        for (int i = 0; i < transactionCount; i++) {
+        for (int i = 0; i < transactions.size(); i++) {
 
-            if (transactions[i].getTransactionId()
+            if (transactions.get(i).getTransactionId()
                     .equals(transactionId)) {
 
                 throw new IllegalArgumentException(
@@ -311,8 +289,7 @@ public class TradingService {
             }
         }
 
-        transactions[transactionCount] = transaction;
-        transactionCount++;
+        transactions.add(transaction);
 
         // Keep transaction IDs unique after restarting.
         if (restoredId >= nextTransactionId) {
@@ -320,61 +297,82 @@ public class TradingService {
         }
     }
 
+    /**
+     * Returns completed transaction values for reporting.
+     * Adding primitive double values to List<Double> demonstrates autoboxing.
+     */
+    public List<Double> getTransactionAmounts() {
+        List<Double> amounts = new ArrayList<>();
+        for (Transaction transaction : transactions) {
+            amounts.add(transaction.getTotalAmount());
+        }
+        return Collections.unmodifiableList(amounts);
+    }
+
+    /** Summarizes total marketplace turnover; Double values are unboxed in the sum. */
+    public double getTotalTransactionVolume() {
+        Double total = 0.0;
+        for (Double amount : getTransactionAmounts()) {
+            total += amount;
+        }
+        return total;
+    }
+
     // Return the number of published offers.
     public int getOfferCount() {
-        return offerCount;
+        return offers.size();
     }
 
     // Return the number of completed transactions.
     public int getTransactionCount() {
-        return transactionCount;
+        return transactions.size();
     }
 
-    // Return an offer by array position.
+    // Return an offer by list index.
     public EnergyOffer getOffer(int index) {
 
-        if (index < 0 || index >= offerCount) {
+        if (index < 0 || index >= offers.size()) {
             throw new IndexOutOfBoundsException(
                 "Invalid offer index."
             );
         }
 
-        return offers[index];
+        return offers.get(index);
     }
 
-    // Return a transaction by array position.
+    // Return a transaction by list index.
     public Transaction getTransaction(int index) {
 
-        if (index < 0 || index >= transactionCount) {
+        if (index < 0 || index >= transactions.size()) {
             throw new IndexOutOfBoundsException(
                 "Invalid transaction index."
             );
         }
 
-        return transactions[index];
+        return transactions.get(index);
     }
 
     // Display all marketplace offers.
     public void displayAllOffers() {
 
-        for (int i = 0; i < offerCount; i++) {
+        for (int i = 0; i < offers.size(); i++) {
 
             System.out.println(
-                "Offer ID: " + offers[i].getOfferId()
+                "Offer ID: " + offers.get(i).getOfferId()
             );
 
             System.out.println(
-                "Seller: " + offers[i].getSeller().getFullName()
+                "Seller: " + offers.get(i).getSeller().getFullName()
             );
 
             System.out.println(
                 "Remaining Units: "
-                + offers[i].getRemainingUnits()
+                + offers.get(i).getRemainingUnits()
             );
 
             System.out.println(
                 "Price Per Unit: Rs. "
-                + offers[i].getPricePerUnit()
+                + offers.get(i).getPricePerUnit()
             );
 
             System.out.println("-------------------------");
@@ -384,26 +382,26 @@ public class TradingService {
     // Display only active offers.
     public void displayActiveOffers() {
 
-        for (int i = 0; i < offerCount; i++) {
+        for (int i = 0; i < offers.size(); i++) {
 
-            if (offers[i].isActive()) {
+            if (offers.get(i).isActive()) {
 
                 System.out.println(
-                    "Offer ID: " + offers[i].getOfferId()
+                    "Offer ID: " + offers.get(i).getOfferId()
                 );
 
                 System.out.println(
-                    "Seller: " + offers[i].getSeller().getFullName()
+                    "Seller: " + offers.get(i).getSeller().getFullName()
                 );
 
                 System.out.println(
                     "Available Units: "
-                    + offers[i].getRemainingUnits()
+                    + offers.get(i).getRemainingUnits()
                 );
 
                 System.out.println(
                     "Price Per Unit: Rs. "
-                    + offers[i].getPricePerUnit()
+                    + offers.get(i).getPricePerUnit()
                 );
 
                 System.out.println("-------------------------");
@@ -414,9 +412,9 @@ public class TradingService {
     // Display all completed transactions.
     public void displayTransactionHistory() {
 
-        for (int i = 0; i < transactionCount; i++) {
+        for (int i = 0; i < transactions.size(); i++) {
 
-            Transaction transaction = transactions[i];
+            Transaction transaction = transactions.get(i);
 
             System.out.println(
                 "Transaction ID: "
