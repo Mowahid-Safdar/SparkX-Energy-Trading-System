@@ -35,11 +35,14 @@ public class MarketplaceData {
 
     private TradingService tradingService;
 
+    // Persistent participant ID sequence
+    private int nextUserNumber = 1;
+
     private static final String DATA_DIRECTORY = "sparkx-data";
     private static final String DATA_FILE = "users.dat";
 
     private static final int FILE_MAGIC = 0x53504B58;
-    private static final int FILE_VERSION = 5;
+    private static final int FILE_VERSION = 6;
 
     public MarketplaceData() {
 
@@ -52,7 +55,35 @@ public class MarketplaceData {
         loadUsers();
     }
 
-    // Registers a new user
+    // Generates the next unique participant ID.
+    public String generateNextUserId() {
+        return "USR-" + nextUserNumber;
+    }
+
+    // Updates the sequence based on an existing participant ID.
+    private void updateNextUserNumber(String userId) {
+
+        if (userId == null || !userId.startsWith("USR-")) {
+            return;
+        }
+
+        try {
+
+            int number = Integer.parseInt(
+                userId.substring(4)
+            );
+
+            if (number >= nextUserNumber) {
+                nextUserNumber = number + 1;
+            }
+
+        } catch (NumberFormatException e) {
+
+            // Ignore IDs that do not have a numeric suffix.
+        }
+    }
+
+    // Registers a new user.
     public void registerUser(User user) {
 
         if (user == null) {
@@ -61,33 +92,35 @@ public class MarketplaceData {
             );
         }
 
-        if (usersById.containsKey(
-                user.getUserId().toLowerCase(Locale.ROOT))) {
+        String normalizedId =
+            user.getUserId().toLowerCase(Locale.ROOT);
+
+        String normalizedEmail =
+            user.getEmail().toLowerCase(Locale.ROOT);
+
+        if (usersById.containsKey(normalizedId)) {
 
             throw new IllegalArgumentException(
                 "User ID already exists."
             );
         }
 
-        if (usersByEmail.containsKey(
-                user.getEmail().toLowerCase(Locale.ROOT))) {
+        if (usersByEmail.containsKey(normalizedEmail)) {
 
             throw new IllegalArgumentException(
                 "Email is already registered."
             );
         }
 
+        int previousNextUserNumber = nextUserNumber;
+
         users.add(user);
 
-        usersById.put(
-            user.getUserId().toLowerCase(Locale.ROOT),
-            user
-        );
+        usersById.put(normalizedId, user);
+        usersByEmail.put(normalizedEmail, user);
 
-        usersByEmail.put(
-            user.getEmail().toLowerCase(Locale.ROOT),
-            user
-        );
+        // Advance the sequence when a numeric USR-ID is registered.
+        updateNextUserNumber(user.getUserId());
 
         try {
 
@@ -102,19 +135,78 @@ public class MarketplaceData {
 
             users.remove(user);
 
-            usersById.remove(
-                user.getUserId().toLowerCase(Locale.ROOT)
-            );
+            usersById.remove(normalizedId);
+            usersByEmail.remove(normalizedEmail);
 
-            usersByEmail.remove(
-                user.getEmail().toLowerCase(Locale.ROOT)
-            );
+            nextUserNumber = previousNextUserNumber;
 
             throw e;
         }
     }
 
-    // Finds a user using their email
+    // Permanently deletes a participant and their marketplace records.
+    public void removeUser(User user) {
+
+        if (user == null) {
+            throw new IllegalArgumentException(
+                "User cannot be null."
+            );
+        }
+
+        String userId = user.getUserId();
+        String email = user.getEmail();
+
+        String normalizedId =
+            userId.toLowerCase(Locale.ROOT);
+
+        String normalizedEmail =
+            email.toLowerCase(Locale.ROOT);
+
+        User existingUser = usersById.get(normalizedId);
+
+        if (existingUser == null || existingUser != user) {
+
+            throw new IllegalArgumentException(
+                "This account does not exist in the platform."
+            );
+        }
+
+        /*
+         * Remove marketplace records first.
+         * This removes offers published by the seller
+         * and transactions involving this participant.
+         */
+        tradingService.removeUserRecords(existingUser);
+
+        // Remove participant from the ArrayList.
+        users.remove(existingUser);
+
+        // Remove participant from both lookup HashMaps.
+        usersById.remove(normalizedId);
+        usersByEmail.remove(normalizedEmail);
+
+        // Persist the updated platform data.
+        try {
+
+            saveUsers();
+
+            ActivityLogger.log(
+                "Permanently deleted participant account: "
+                + userId
+            );
+
+        } catch (RuntimeException e) {
+
+            throw new IllegalStateException(
+                "The account was removed from memory, but the updated "
+                + "platform data could not be saved. Restart SparkX "
+                + "and check the saved data.",
+                e
+            );
+        }
+    }
+
+    // Finds a user using their email.
     public User findUserByEmail(String email) {
 
         if (email == null) {
@@ -126,7 +218,7 @@ public class MarketplaceData {
         );
     }
 
-    // Finds a user using their ID
+    // Finds a user using their ID.
     public User findUserById(String userId) {
 
         if (userId == null) {
@@ -157,11 +249,11 @@ public class MarketplaceData {
         return tradingService;
     }
 
-    public java.util.List<String> getActivityLog() {
+    public List<String> getActivityLog() {
         return ActivityLogger.readAll();
     }
 
-    // Saves accounts, offers, and transactions
+    // Saves accounts, offers, transactions, and the next participant ID.
     public void saveUsers() {
 
         File directory = new File(DATA_DIRECTORY);
@@ -181,7 +273,7 @@ public class MarketplaceData {
             output.writeInt(FILE_VERSION);
             output.writeInt(users.size());
 
-            // Save accounts and their profile information
+            // Save accounts and their profile information.
             for (int i = 0; i < users.size(); i++) {
 
                 User user = users.get(i);
@@ -192,7 +284,7 @@ public class MarketplaceData {
                 output.writeUTF(user.getEmail());
                 output.writeUTF(user.getStoredPassword());
 
-                // Save avatar information
+                // Save avatar information.
                 output.writeUTF(user.getAvatarType());
                 output.writeUTF(user.getAvatarReference());
 
@@ -259,7 +351,7 @@ public class MarketplaceData {
                 }
             }
 
-            // Save marketplace offers
+            // Save marketplace offers.
             output.writeInt(tradingService.getOfferCount());
 
             for (int i = 0;
@@ -289,7 +381,7 @@ public class MarketplaceData {
                 );
             }
 
-            // Save completed transactions
+            // Save completed transactions.
             output.writeInt(
                 tradingService.getTransactionCount()
             );
@@ -330,6 +422,9 @@ public class MarketplaceData {
                 );
             }
 
+            // Version 6: persist the next participant ID.
+            output.writeInt(nextUserNumber);
+
         } catch (IOException e) {
 
             throw new IllegalStateException(
@@ -339,7 +434,7 @@ public class MarketplaceData {
         }
     }
 
-    // Loads accounts, offers, and transactions
+    // Loads accounts, offers, transactions, and the participant ID sequence.
     private void loadUsers() {
 
         File file = new File(DATA_DIRECTORY, DATA_FILE);
@@ -373,7 +468,7 @@ public class MarketplaceData {
                 );
             }
 
-            // Restore accounts first
+            // Restore accounts first.
             for (int i = 0; i < savedUserCount; i++) {
 
                 String role = input.readUTF();
@@ -382,7 +477,7 @@ public class MarketplaceData {
                 String email = input.readUTF();
                 String storedPassword = input.readUTF();
 
-                // Older versions did not contain avatar information
+                // Older versions did not contain avatar information.
                 String avatarType = "NONE";
                 String avatarReference = "";
 
@@ -430,7 +525,6 @@ public class MarketplaceData {
                         input.readDouble(),
                         input.readDouble()
                     );
-
                 } else {
 
                     throw new IllegalStateException(
@@ -438,7 +532,7 @@ public class MarketplaceData {
                     );
                 }
 
-                // Restore avatar information
+                // Restore avatar information.
                 user.setAvatar(
                     avatarType,
                     avatarReference
@@ -455,12 +549,15 @@ public class MarketplaceData {
                     user.getEmail().toLowerCase(Locale.ROOT),
                     user
                 );
+
+                // Rebuild the sequence from existing participant IDs.
+                updateNextUserNumber(user.getUserId());
             }
 
             // Version 1 contains accounts only.
             // Versions 2+ contain offers.
             // Versions 3+ contain transactions.
-            // Version 4+ contains the exact offer lifecycle enum.
+            // Versions 4+ contain the exact offer lifecycle enum.
             if (version >= 2) {
 
                 int savedOfferCount = input.readInt();
@@ -473,7 +570,7 @@ public class MarketplaceData {
                     );
                 }
 
-                // Restore offers
+                // Restore offers.
                 for (int i = 0; i < savedOfferCount; i++) {
 
                     String offerId = input.readUTF();
@@ -520,7 +617,7 @@ public class MarketplaceData {
                 }
             }
 
-            // Version 3+ contains completed transactions
+            // Version 3+ contains completed transactions.
             if (version >= 3) {
 
                 int savedTransactionCount =
@@ -534,7 +631,7 @@ public class MarketplaceData {
                     );
                 }
 
-                // Restore transactions after accounts and offers
+                // Restore transactions after accounts and offers.
                 for (int i = 0;
                         i < savedTransactionCount;
                         i++) {
@@ -579,6 +676,25 @@ public class MarketplaceData {
 
                     tradingService.restoreTransaction(transaction);
                 }
+            }
+
+            // Version 6 stores the next ID sequence.
+            // Older files rebuild it from the IDs of existing users.
+            if (version >= 6) {
+
+                int savedNextUserNumber = input.readInt();
+
+                if (savedNextUserNumber <= 0) {
+
+                    throw new IllegalStateException(
+                        "Invalid participant ID sequence."
+                    );
+                }
+
+                nextUserNumber = Math.max(
+                    nextUserNumber,
+                    savedNextUserNumber
+                );
             }
 
             if (input.available() > 0) {

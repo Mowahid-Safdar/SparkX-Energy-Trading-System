@@ -158,39 +158,50 @@ public class SellerDashboard extends JFrame {
         );
     }
 
-    // OPENS SELLER PROFILE CONFIGURATION
-    private void openProfileScreen() {
 
-        new SellerProfileScreen(seller, marketplaceData);
-        setEnabled(false);
+private void openProfileScreen() {
 
-        Timer timer = new Timer(300, event -> {
+    new SellerProfileScreen(seller, marketplaceData);
+    setEnabled(false);
 
-            if (!isDisplayable()) {
-                ((Timer) event.getSource()).stop();
+    Timer timer = new Timer(300, event -> {
+
+        if (!isDisplayable()) {
+            ((Timer) event.getSource()).stop();
+            return;
+        }
+
+        boolean profileOpen = false;
+
+        for (Window window : Window.getWindows()) {
+            if (window instanceof SellerProfileScreen
+                    && window.isDisplayable()) {
+                profileOpen = true;
+                break;
+            }
+        }
+
+        if (!profileOpen) {
+
+            ((Timer) event.getSource()).stop();
+
+            // Check whether this seller still exists.
+            if (marketplaceData.findUserById(
+                    seller.getUserId()) != seller) {
+
+                dispose();
+                new WelcomeScreen(marketplaceData);
                 return;
             }
 
-            boolean profileOpen = false;
+            refreshDashboard();
+            setEnabled(true);
+            toFront();
+        }
+    });
 
-            for (Window window : Window.getWindows()) {
-                if (window instanceof SellerProfileScreen
-                        && window.isDisplayable()) {
-                    profileOpen = true;
-                    break;
-                }
-            }
-
-            if (!profileOpen) {
-                ((Timer) event.getSource()).stop();
-                refreshDashboard();
-                setEnabled(true);
-                toFront();
-            }
-        });
-
-        timer.start();
-    }
+    timer.start();
+}
 
     // GENERATES DAILY ENERGY
     private void generateEnergy() {
@@ -390,105 +401,147 @@ public class SellerDashboard extends JFrame {
         }
     }
 
-    // REFRESHES THE COMPLETE DASHBOARD
-    private void refreshDashboard() {
 
-        mainPanel.removeAll();
+private void refreshDashboard() {
 
-        JPanel contentPanel = new JPanel(
-            new BorderLayout(0, 10)
-        );
-        contentPanel.setBackground(backgroundColor);
+    mainPanel.removeAll();
 
-        CardLayout sectionLayout = new CardLayout();
+    JPanel contentPanel = new JPanel(
+        new BorderLayout(0, 10)
+    );
 
-        JPanel sectionCards = new JPanel(sectionLayout);
-        sectionCards.setBackground(panelColor);
+    contentPanel.setBackground(backgroundColor);
 
-        // UPDATED: OFFERS TAB NOW CONTAINS OVERVIEW + OFFERS
-        sectionCards.add(createSellerMarketplacePanel(), "offers");
+    CardLayout sectionLayout = new CardLayout();
 
-        sectionCards.add(createSalesHistoryPanel(), "sales");
-        sectionCards.add(createSellerAdvisorPanel(), "advisor");
+    JPanel sectionCards = new JPanel(sectionLayout);
+    sectionCards.setBackground(panelColor);
 
-        sectionCards.add(
-            new PlatformSupportPanel("Seller"),
-            "support"
-        );
+    // Existing seller sections
+    sectionCards.add(
+        createSellerMarketplacePanel(),
+        "offers"
+    );
 
-        sectionCards.add(createProfilePanel(), "profile");
+    sectionCards.add(
+        createMarketplaceBrowsePanel(),
+        "marketplace"
+    );
 
-        JButton offersButton =
-            createSectionButton("Offers", true);
+    sectionCards.add(
+        createSalesHistoryPanel(),
+        "sales"
+    );
 
-        JButton salesButton =
-            createSectionButton("Sales History", false);
+    sectionCards.add(
+        createSellerAdvisorPanel(),
+        "advisor"
+    );
 
-        JButton advisorButton =
-            createSectionButton("Seller AI Advisor", false);
+    sectionCards.add(
+        new PlatformSupportPanel("Seller"),
+        "support"
+    );
 
-        JButton supportButton =
-            createSectionButton("Platform Support", false);
+    sectionCards.add(
+        createProfilePanel(),
+        "profile"
+    );
 
-        JButton profileButton =
-            createSectionButton("Profile", false);
+    // Navigation buttons
+    JButton offersButton =
+        createSectionButton("My Offers", true);
 
-        JPanel navigationPanel = new JPanel(
-            new FlowLayout(FlowLayout.CENTER, 12, 8)
-        );
-        navigationPanel.setBackground(backgroundColor);
+    JButton marketplaceButton =
+        createSectionButton("Marketplace", false);
 
-        navigationPanel.setBorder(
-            BorderFactory.createEmptyBorder(2, 0, 8, 0)
-        );
+    JButton salesButton =
+        createSectionButton("Sales History", false);
 
-        navigationPanel.add(offersButton);
-        navigationPanel.add(salesButton);
-        navigationPanel.add(advisorButton);
-        navigationPanel.add(supportButton);
-        navigationPanel.add(profileButton);
+    JButton advisorButton =
+        createSectionButton("Seller AI Advisor", false);
 
-        JButton[] sectionButtons = {
-            offersButton,
-            salesButton,
-            advisorButton,
-            supportButton,
-            profileButton
-        };
+    JButton supportButton =
+        createSectionButton("Platform Support", false);
 
-        offersButton.addActionListener(e -> {
-            sectionLayout.show(sectionCards, "offers");
-            updateSectionButtons(sectionButtons, 0);
-        });
+    JButton profileButton =
+        createSectionButton("Profile", false);
 
-        salesButton.addActionListener(e -> {
-            sectionLayout.show(sectionCards, "sales");
-            updateSectionButtons(sectionButtons, 1);
-        });
+    JPanel navigationPanel = new JPanel(
+        new FlowLayout(FlowLayout.CENTER, 8, 8)
+    );
 
-        advisorButton.addActionListener(e -> {
-            sectionLayout.show(sectionCards, "advisor");
-            updateSectionButtons(sectionButtons, 2);
-        });
+    navigationPanel.setBackground(backgroundColor);
 
-        supportButton.addActionListener(e -> {
-            sectionLayout.show(sectionCards, "support");
-            updateSectionButtons(sectionButtons, 3);
-        });
+    navigationPanel.setBorder(
+        BorderFactory.createEmptyBorder(2, 0, 8, 0)
+    );
 
-        profileButton.addActionListener(e -> {
-            sectionLayout.show(sectionCards, "profile");
-            updateSectionButtons(sectionButtons, 4);
-        });
+    navigationPanel.add(offersButton);
+    navigationPanel.add(marketplaceButton);
+    navigationPanel.add(salesButton);
+    navigationPanel.add(advisorButton);
+    navigationPanel.add(supportButton);
+    navigationPanel.add(profileButton);
 
-        contentPanel.add(navigationPanel, BorderLayout.NORTH);
-        contentPanel.add(sectionCards, BorderLayout.CENTER);
+    JButton[] sectionButtons = {
+        offersButton,
+        marketplaceButton,
+        salesButton,
+        advisorButton,
+        supportButton,
+        profileButton
+    };
 
-        mainPanel.add(contentPanel, BorderLayout.CENTER);
+    offersButton.addActionListener(e -> {
+        sectionLayout.show(sectionCards, "offers");
+        updateSectionButtons(sectionButtons, 0);
+    });
 
-        mainPanel.revalidate();
-        mainPanel.repaint();
-    }
+    marketplaceButton.addActionListener(e -> {
+        sectionLayout.show(sectionCards, "marketplace");
+        updateSectionButtons(sectionButtons, 1);
+    });
+
+    salesButton.addActionListener(e -> {
+        sectionLayout.show(sectionCards, "sales");
+        updateSectionButtons(sectionButtons, 2);
+    });
+
+    advisorButton.addActionListener(e -> {
+        sectionLayout.show(sectionCards, "advisor");
+        updateSectionButtons(sectionButtons, 3);
+    });
+
+    supportButton.addActionListener(e -> {
+        sectionLayout.show(sectionCards, "support");
+        updateSectionButtons(sectionButtons, 4);
+    });
+
+    profileButton.addActionListener(e -> {
+        sectionLayout.show(sectionCards, "profile");
+        updateSectionButtons(sectionButtons, 5);
+    });
+
+    contentPanel.add(
+        navigationPanel,
+        BorderLayout.NORTH
+    );
+
+    contentPanel.add(
+        sectionCards,
+        BorderLayout.CENTER
+    );
+
+    mainPanel.add(
+        contentPanel,
+        BorderLayout.CENTER
+    );
+
+    mainPanel.revalidate();
+    mainPanel.repaint();
+}
+
 
     // SELLER MARKETPLACE TAB: OVERVIEW + PUBLISHED OFFERS
     private JPanel createSellerMarketplacePanel() {
@@ -515,6 +568,192 @@ public class SellerDashboard extends JFrame {
 
         return marketplaceTab;
     }
+    
+
+private JPanel createMarketplaceBrowsePanel() {
+
+    JPanel marketplacePanel = new JPanel(
+        new BorderLayout(10, 12)
+    );
+
+    marketplacePanel.setBackground(panelColor);
+
+    marketplacePanel.setBorder(
+        BorderFactory.createEmptyBorder(20, 20, 20, 20)
+    );
+
+    // Heading
+    JPanel headingPanel = new JPanel(
+        new BorderLayout(0, 6)
+    );
+
+    headingPanel.setBackground(panelColor);
+
+    JLabel titleLabel = new JLabel(
+        "Energy Marketplace"
+    );
+
+    titleLabel.setFont(
+        new Font("Segoe UI", Font.BOLD, 21)
+    );
+
+    titleLabel.setForeground(greenColor);
+
+    JLabel descriptionLabel = new JLabel(
+        "Browse available energy offers published by platform participants."
+    );
+
+    descriptionLabel.setFont(
+        new Font("Segoe UI", Font.PLAIN, 13)
+    );
+
+    descriptionLabel.setForeground(mutedColor);
+
+    headingPanel.add(
+        titleLabel,
+        BorderLayout.NORTH
+    );
+
+    headingPanel.add(
+        descriptionLabel,
+        BorderLayout.CENTER
+    );
+
+    marketplacePanel.add(
+        headingPanel,
+        BorderLayout.NORTH
+    );
+
+    // Marketplace table
+    String[] columns = {
+        "Offer ID",
+        "Seller",
+        "Energy Source",
+        "Available Units",
+        "Price / Unit",
+        "Offer Value"
+    };
+
+    DefaultTableModel model = new DefaultTableModel(
+        columns,
+        0
+    ) {
+        @Override
+        public boolean isCellEditable(
+                int row,
+                int column) {
+            return false;
+        }
+    };
+
+    int offerCount =
+        marketplaceData.getTradingService().getOfferCount();
+
+    int activeOfferCount = 0;
+
+    for (int i = 0; i < offerCount; i++) {
+
+        EnergyOffer offer =
+            marketplaceData.getTradingService().getOffer(i);
+
+        // Only display offers that are active
+        // and still have units available.
+        if (offer == null
+                || !offer.isActive()
+                || offer.getRemainingUnits() <= 0) {
+            continue;
+        }
+
+        Seller offerSeller = offer.getSeller();
+
+        String sellerName = offerSeller == null
+            ? "Unknown Seller"
+            : offerSeller.getFullName();
+
+        String energySource = offerSeller == null
+            ? "Unknown"
+            : offerSeller.getEnergySource();
+
+        double remainingUnits =
+            offer.getRemainingUnits();
+
+        double price =
+            offer.getPricePerUnit();
+
+        double offerValue =
+            remainingUnits * price;
+
+        model.addRow(new Object[] {
+            offer.getOfferId(),
+            sellerName,
+            energySource,
+            String.format("%.2f", remainingUnits),
+            "Rs. " + String.format("%.2f", price),
+            "Rs. " + String.format("%.2f", offerValue)
+        });
+
+        activeOfferCount++;
+    }
+
+    if (activeOfferCount == 0) {
+
+        JLabel emptyLabel = new JLabel(
+            "There are currently no active marketplace offers.",
+            SwingConstants.CENTER
+        );
+
+        emptyLabel.setFont(
+            new Font("Segoe UI", Font.PLAIN, 15)
+        );
+
+        emptyLabel.setForeground(mutedColor);
+
+        marketplacePanel.add(
+            emptyLabel,
+            BorderLayout.CENTER
+        );
+
+    } else {
+
+        JTable marketplaceTable = new JTable(model);
+
+        styleTable(marketplaceTable);
+
+        marketplaceTable.setAutoResizeMode(
+            JTable.AUTO_RESIZE_ALL_COLUMNS
+        );
+
+        JScrollPane scrollPane = new JScrollPane(
+            marketplaceTable
+        );
+
+        scrollPane.getViewport().setBackground(panelColor);
+
+        marketplacePanel.add(
+            scrollPane,
+            BorderLayout.CENTER
+        );
+    }
+
+    // Read-only notice
+    JLabel noticeLabel = new JLabel(
+        "Seller access: You can browse offers here, "
+        + "but purchasing is available only through buyer accounts."
+    );
+
+    noticeLabel.setFont(
+        new Font("Segoe UI", Font.PLAIN, 12)
+    );
+
+    noticeLabel.setForeground(mutedColor);
+
+    marketplacePanel.add(
+        noticeLabel,
+        BorderLayout.SOUTH
+    );
+
+    return marketplacePanel;
+}
 
     // SELLER OVERVIEW
     private JPanel createSellerOverviewPanel() {
@@ -1243,126 +1482,257 @@ public class SellerDashboard extends JFrame {
         return historyPanel;
     }
 
-    // SELLER PROFILE
-    private JPanel createProfilePanel() {
 
-        JPanel profilePanel = new JPanel(
-            new BorderLayout(15, 15)
+private JPanel createProfilePanel() {
+
+    JPanel profilePanel = new JPanel(
+        new BorderLayout(15, 15)
+    );
+
+    profilePanel.setBackground(panelColor);
+
+    profilePanel.setBorder(
+        BorderFactory.createEmptyBorder(25, 30, 25, 30)
+    );
+
+    JLabel titleLabel = new JLabel("Seller Profile");
+
+    titleLabel.setFont(
+        new Font("Segoe UI", Font.BOLD, 22)
+    );
+
+    titleLabel.setForeground(greenColor);
+
+    profilePanel.add(titleLabel, BorderLayout.NORTH);
+
+    JPanel contentPanel = new JPanel();
+
+    contentPanel.setBackground(panelColor);
+
+    contentPanel.setLayout(
+        new BoxLayout(contentPanel, BoxLayout.Y_AXIS)
+    );
+
+    JPanel avatarSection = createAvatarSection();
+
+    avatarSection.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+    contentPanel.add(avatarSection);
+    contentPanel.add(Box.createVerticalStrut(25));
+
+    JPanel informationPanel = new JPanel(
+        new GridLayout(0, 2, 20, 18)
+    );
+
+    informationPanel.setBackground(panelColor);
+
+    informationPanel.add(createSellerProfileInfo(
+        "Full Name",
+        seller.getFullName()
+    ));
+
+    informationPanel.add(createSellerProfileInfo(
+        "Participant ID",
+        seller.getUserId()
+    ));
+
+    informationPanel.add(createSellerProfileInfo(
+        "Email Address",
+        seller.getEmail()
+    ));
+
+    informationPanel.add(createSellerProfileInfo(
+        "Seller Type",
+        seller.getSellerType()
+    ));
+
+    informationPanel.add(createSellerProfileInfo(
+        "Energy Source",
+        seller.getEnergySource()
+    ));
+
+    informationPanel.add(createSellerProfileInfo(
+        "Generation Capacity",
+        String.format(
+            "%.2f kW",
+            seller.getGenerationCapacityKw()
+        )
+    ));
+
+    informationPanel.add(createSellerProfileInfo(
+        "Operating Hours",
+        String.format(
+            "%.2f hours",
+            seller.getOperatingHours()
+        )
+    ));
+
+    informationPanel.add(createSellerProfileInfo(
+        "Performance Ratio",
+        String.format(
+            "%.2f%%",
+            seller.getPerformanceRatio() * 100
+        )
+    ));
+
+    informationPanel.add(createSellerProfileInfo(
+        "Own Consumption",
+        String.format(
+            "%.2f units",
+            seller.getOwnConsumptionUnits()
+        )
+    ));
+
+    informationPanel.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+    contentPanel.add(informationPanel);
+
+    JScrollPane scrollPane = new JScrollPane(contentPanel);
+
+    scrollPane.setBorder(null);
+    scrollPane.setBackground(panelColor);
+    scrollPane.getViewport().setBackground(panelColor);
+
+    scrollPane.getVerticalScrollBar().setUnitIncrement(18);
+
+    profilePanel.add(scrollPane, BorderLayout.CENTER);
+
+    // ACCOUNT MANAGEMENT SECTION
+    JPanel accountPanel = new JPanel(
+        new FlowLayout(FlowLayout.RIGHT, 10, 5)
+    );
+
+    accountPanel.setBackground(panelColor);
+
+    JButton deleteAccountButton = new JButton(
+        "Delete Account"
+    );
+
+    deleteAccountButton.setFont(
+        new Font("Segoe UI", Font.BOLD, 13)
+    );
+
+    deleteAccountButton.setBackground(
+        new Color(190, 65, 65)
+    );
+
+    deleteAccountButton.setForeground(Color.WHITE);
+    deleteAccountButton.setFocusPainted(false);
+    deleteAccountButton.setBorderPainted(false);
+    deleteAccountButton.setPreferredSize(
+        new Dimension(155, 40)
+    );
+
+    deleteAccountButton.addActionListener(
+        e -> deleteSellerAccount()
+    );
+
+    accountPanel.add(deleteAccountButton);
+
+    profilePanel.add(accountPanel, BorderLayout.SOUTH);
+
+    return profilePanel;
+}
+
+
+private void deleteSellerAccount() {
+
+    JPasswordField passwordField = new JPasswordField(18);
+
+    JPanel passwordPanel = new JPanel(
+        new GridLayout(0, 1, 5, 5)
+    );
+
+    passwordPanel.add(
+        new JLabel("Enter your account password:")
+    );
+
+    passwordPanel.add(passwordField);
+
+    int passwordResult =
+        JOptionPane.showConfirmDialog(
+            this,
+            passwordPanel,
+            "Verify Your Identity",
+            JOptionPane.OK_CANCEL_OPTION,
+            JOptionPane.WARNING_MESSAGE
         );
 
-        profilePanel.setBackground(panelColor);
-
-        profilePanel.setBorder(
-            BorderFactory.createEmptyBorder(25, 30, 25, 30)
-        );
-
-        JLabel titleLabel = new JLabel("Seller Profile");
-
-        titleLabel.setFont(
-            new Font("Segoe UI", Font.BOLD, 22)
-        );
-
-        titleLabel.setForeground(greenColor);
-
-        profilePanel.add(titleLabel, BorderLayout.NORTH);
-
-        JPanel contentPanel = new JPanel();
-
-        contentPanel.setBackground(panelColor);
-
-        contentPanel.setLayout(
-            new BoxLayout(contentPanel, BoxLayout.Y_AXIS)
-        );
-
-        JPanel avatarSection = createAvatarSection();
-
-        avatarSection.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        contentPanel.add(avatarSection);
-        contentPanel.add(Box.createVerticalStrut(25));
-
-        JPanel informationPanel = new JPanel(
-            new GridLayout(0, 2, 20, 18)
-        );
-
-        informationPanel.setBackground(panelColor);
-
-        informationPanel.add(createSellerProfileInfo(
-            "Full Name",
-            seller.getFullName()
-        ));
-
-        informationPanel.add(createSellerProfileInfo(
-            "Participant ID",
-            seller.getUserId()
-        ));
-
-        informationPanel.add(createSellerProfileInfo(
-            "Email Address",
-            seller.getEmail()
-        ));
-
-        informationPanel.add(createSellerProfileInfo(
-            "Seller Type",
-            seller.getSellerType()
-        ));
-
-        informationPanel.add(createSellerProfileInfo(
-            "Energy Source",
-            seller.getEnergySource()
-        ));
-
-        informationPanel.add(createSellerProfileInfo(
-            "Generation Capacity",
-            String.format(
-                "%.2f kW",
-                seller.getGenerationCapacityKw()
-            )
-        ));
-
-        informationPanel.add(createSellerProfileInfo(
-            "Operating Hours",
-            String.format(
-                "%.2f hours",
-                seller.getOperatingHours()
-            )
-        ));
-
-        informationPanel.add(createSellerProfileInfo(
-            "Performance Ratio",
-            String.format(
-                "%.2f%%",
-                seller.getPerformanceRatio() * 100
-            )
-        ));
-
-        informationPanel.add(createSellerProfileInfo(
-            "Own Consumption",
-            String.format(
-                "%.2f units",
-                seller.getOwnConsumptionUnits()
-            )
-        ));
-
-        // Operational metrics intentionally removed from Profile.
-        // They are displayed in Seller Overview on the Offers tab.
-
-        informationPanel.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        contentPanel.add(informationPanel);
-
-        JScrollPane scrollPane = new JScrollPane(contentPanel);
-
-        scrollPane.setBorder(null);
-        scrollPane.setBackground(panelColor);
-        scrollPane.getViewport().setBackground(panelColor);
-
-        scrollPane.getVerticalScrollBar().setUnitIncrement(18);
-
-        profilePanel.add(scrollPane, BorderLayout.CENTER);
-
-        return profilePanel;
+    if (passwordResult != JOptionPane.OK_OPTION) {
+        return;
     }
+
+    char[] enteredPassword = passwordField.getPassword();
+
+    boolean passwordCorrect;
+
+    try {
+
+        passwordCorrect = seller.verifyPassword(
+            new String(enteredPassword)
+        );
+
+    } finally {
+
+        java.util.Arrays.fill(enteredPassword, '\0');
+        passwordField.setText("");
+    }
+
+    if (!passwordCorrect) {
+
+        JOptionPane.showMessageDialog(
+            this,
+            "Incorrect password. Your account has not been deleted.",
+            "Verification Failed",
+            JOptionPane.ERROR_MESSAGE
+        );
+
+        return;
+    }
+
+    int confirmation =
+        JOptionPane.showConfirmDialog(
+            this,
+            "Are you sure you want to permanently delete your account?\n\n"
+            + "Your account, published offers, and associated "
+            + "transaction records will be removed.\n\n"
+            + "This action cannot be undone.",
+            "Confirm Account Deletion",
+            JOptionPane.YES_NO_OPTION,
+            JOptionPane.WARNING_MESSAGE
+        );
+
+    if (confirmation != JOptionPane.YES_OPTION) {
+        return;
+    }
+
+    try {
+
+        marketplaceData.removeUser(seller);
+
+        JOptionPane.showMessageDialog(
+            null,
+            "Your account has been permanently deleted.",
+            "Account Deleted",
+            JOptionPane.INFORMATION_MESSAGE
+        );
+
+        dispose();
+
+        new WelcomeScreen(marketplaceData);
+
+    } catch (IllegalArgumentException
+            | IllegalStateException ex) {
+
+        JOptionPane.showMessageDialog(
+            this,
+            "Account deletion failed.\n" + ex.getMessage(),
+            "Deletion Error",
+            JOptionPane.ERROR_MESSAGE
+        );
+    }
+}
+
 
     // MODERN AVATAR SECTION
     private JPanel createAvatarSection() {

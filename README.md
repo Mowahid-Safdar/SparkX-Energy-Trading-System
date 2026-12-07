@@ -4,7 +4,9 @@ SparkX is a Java-based desktop application that simulates a decentralized peer-t
 
 Built with Java Swing, SparkX features dedicated buyer and seller dashboards, profile management, local data persistence, transaction management, and optional AI-powered assistance through the Groq API.
 
-The project demonstrates object-oriented programming, application architecture, GUI development, file handling, and API integration in a desktop application.
+The project demonstrates object-oriented programming, application architecture, GUI development, file handling, data management, and external API integration in a desktop application.
+
+---
 
 ## Features
 
@@ -41,6 +43,7 @@ The project demonstrates object-oriented programming, application architecture, 
 - Update profile pictures using built-in avatars or personal images.
 - Crop and adjust uploaded profile pictures.
 - View role-specific profile and energy information.
+- Manage participant accounts.
 
 ### Marketplace and Transaction Management
 
@@ -82,6 +85,8 @@ AI recommendations are processed and validated by the application before being u
 - Application menu bar and navigation.
 - Runnable JAR distribution for launching the application independently of Eclipse.
 
+---
+
 ## Technologies Used
 
 | Technology | Purpose |
@@ -95,11 +100,15 @@ AI recommendations are processed and validated by the application before being u
 | GitHub | Source code hosting |
 | Eclipse IDE | Development environment |
 
+---
+
 ## Application Requirements
 
 - Java Development Kit (JDK) 25 or a compatible Java 25 runtime.
 - Windows, Linux, or macOS.
 - Internet connection for AI-powered functionality only.
+
+---
 
 ## Running the Application
 
@@ -131,6 +140,8 @@ The application will launch independently of the Eclipse development environment
 7. Right-click the file.
 8. Select **Run As → Java Application**.
 
+---
+
 ## Configuring the AI Features
 
 SparkX uses the Groq API for its AI-powered advisor and platform support functionality.
@@ -151,12 +162,14 @@ GROQ_API_KEY=your_groq_api_key_here
 
 6. Save the file and launch the application.
 
-**Security Notes**
+### Security Notes
 
 - Never upload your `.env` file to GitHub.
 - Never expose your API key in source code or public repositories.
 - Each user must provide their own API key to access AI functionality.
 - AI features require an active internet connection and a valid Groq API key.
+
+---
 
 ## Project Structure
 
@@ -211,7 +224,9 @@ Final_Project/
 └── README.md
 ```
 
-*The project structure above highlights the main application components; additional supporting classes and resources are included in the source tree.*
+*The structure above highlights the main application components. Additional supporting classes and resources are included in the source tree.*
+
+---
 
 ## Data Storage
 
@@ -226,6 +241,8 @@ The `sparkx-data/` directory stores application-generated data, including:
 
 Data is stored locally on the machine running the application. It is not automatically synchronized between different installations.
 
+---
+
 ## Repository
 
 **GitHub:** [SparkX – Decentralized Energy Trading System](https://github.com/Mowahid-Safdar/SparkX-Energy-Trading-System)
@@ -234,14 +251,13 @@ Data is stored locally on the machine running the application. It is not automat
 
 ## Project Information
 
-**Project:** SparkX – Decentralized Peer-to-Peer Energy Trading System
-
-**Language:** Java
-
-**Interface:** Java Swing
-
-**AI Integration:** Groq API
-
-**Project Type:** Academic Software Development Project
+| Detail | Description |
+|---|---|
+| Project | SparkX – Decentralized Peer-to-Peer Energy Trading System |
+| Language | Java |
+| Interface | Java Swing |
+| AI Integration | Groq API |
+| Project Type | Academic Software Development Project |
+| Development Environment | Eclipse IDE |
 
 Developed to demonstrate object-oriented programming concepts, GUI development, application architecture, local data management, marketplace operations, and external AI API integration using Java.

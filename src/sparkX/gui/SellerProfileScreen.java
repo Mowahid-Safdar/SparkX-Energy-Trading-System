@@ -3,6 +3,7 @@ package sparkX.gui;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.Arrays;
 
 import sparkX.model.Seller;
 import sparkX.data.MarketplaceData;
@@ -25,6 +26,7 @@ public class SellerProfileScreen extends JFrame {
     private Color greenColor = new Color(0, 201, 141);
     private Color textColor = new Color(234, 241, 245);
     private Color mutedColor = new Color(166, 184, 194);
+    private Color dangerColor = new Color(190, 65, 65);
 
     public SellerProfileScreen(
             Seller seller,
@@ -46,9 +48,9 @@ public class SellerProfileScreen extends JFrame {
         JPanel headerPanel = new JPanel();
 
         headerPanel.setBackground(backgroundColor);
-        headerPanel.setLayout(new BoxLayout(
-            headerPanel, BoxLayout.Y_AXIS
-        ));
+        headerPanel.setLayout(
+            new BoxLayout(headerPanel, BoxLayout.Y_AXIS)
+        );
 
         headerPanel.setBorder(
             BorderFactory.createEmptyBorder(25, 30, 10, 30)
@@ -56,7 +58,10 @@ public class SellerProfileScreen extends JFrame {
 
         JLabel titleLabel = new JLabel("Seller Profile");
 
-        titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 26));
+        titleLabel.setFont(
+            new Font("Segoe UI", Font.BOLD, 26)
+        );
+
         titleLabel.setForeground(greenColor);
         titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
@@ -64,7 +69,10 @@ public class SellerProfileScreen extends JFrame {
             "Configure your energy generation details"
         );
 
-        subtitleLabel.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        subtitleLabel.setFont(
+            new Font("Segoe UI", Font.PLAIN, 14)
+        );
+
         subtitleLabel.setForeground(mutedColor);
         subtitleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
@@ -75,9 +83,12 @@ public class SellerProfileScreen extends JFrame {
         add(headerPanel, BorderLayout.NORTH);
 
         // FORM
-        JPanel formPanel = new JPanel(new GridLayout(6, 2, 15, 18));
+        JPanel formPanel = new JPanel(
+            new GridLayout(6, 2, 15, 18)
+        );
 
         formPanel.setBackground(panelColor);
+
         formPanel.setBorder(
             BorderFactory.createEmptyBorder(25, 30, 25, 30)
         );
@@ -104,18 +115,47 @@ public class SellerProfileScreen extends JFrame {
         performanceField = new JTextField();
         consumptionField = new JTextField();
 
-        addFormRow(formPanel, "Seller Type", sellerTypeBox);
-        addFormRow(formPanel, "Energy Source", energySourceBox);
-        addFormRow(formPanel, "Generation Capacity (kW)", capacityField);
-        addFormRow(formPanel, "Operating Hours (per day)", hoursField);
-        addFormRow(formPanel, "Performance Ratio (0–1)", performanceField);
-        addFormRow(formPanel, "Own Consumption (units)", consumptionField);
+        addFormRow(
+            formPanel,
+            "Seller Type",
+            sellerTypeBox
+        );
+
+        addFormRow(
+            formPanel,
+            "Energy Source",
+            energySourceBox
+        );
+
+        addFormRow(
+            formPanel,
+            "Generation Capacity (kW)",
+            capacityField
+        );
+
+        addFormRow(
+            formPanel,
+            "Operating Hours (per day)",
+            hoursField
+        );
+
+        addFormRow(
+            formPanel,
+            "Performance Ratio (0–1)",
+            performanceField
+        );
+
+        addFormRow(
+            formPanel,
+            "Own Consumption (units)",
+            consumptionField
+        );
 
         add(formPanel, BorderLayout.CENTER);
 
         // FOOTER
         JPanel footerPanel = new JPanel(
-            new FlowLayout(FlowLayout.CENTER, 15, 15)
+            new FlowLayout(FlowLayout.CENTER, 12, 15)
         );
 
         footerPanel.setBackground(backgroundColor);
@@ -132,11 +172,27 @@ public class SellerProfileScreen extends JFrame {
         cancelButton.setForeground(textColor);
         cancelButton.setFocusPainted(false);
 
-        saveButton.addActionListener(e -> saveProfile());
-        cancelButton.addActionListener(e -> dispose());
+        JButton deleteButton = new JButton("Delete Account");
+
+        deleteButton.setBackground(dangerColor);
+        deleteButton.setForeground(Color.WHITE);
+        deleteButton.setFocusPainted(false);
+
+        saveButton.addActionListener(
+            e -> saveProfile()
+        );
+
+        cancelButton.addActionListener(
+            e -> dispose()
+        );
+
+        deleteButton.addActionListener(
+            e -> deleteAccount()
+        );
 
         footerPanel.add(saveButton);
         footerPanel.add(cancelButton);
+        footerPanel.add(deleteButton);
 
         add(footerPanel, BorderLayout.SOUTH);
 
@@ -149,14 +205,21 @@ public class SellerProfileScreen extends JFrame {
     }
 
     private void addFormRow(
-            JPanel panel, String labelText, JComponent field) {
+            JPanel panel,
+            String labelText,
+            JComponent field) {
 
         JLabel label = new JLabel(labelText);
 
-        label.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        label.setFont(
+            new Font("Segoe UI", Font.PLAIN, 14)
+        );
+
         label.setForeground(textColor);
 
-        field.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        field.setFont(
+            new Font("Segoe UI", Font.PLAIN, 14)
+        );
 
         panel.add(label);
         panel.add(field);
@@ -168,23 +231,36 @@ public class SellerProfileScreen extends JFrame {
             return;
         }
 
-        sellerTypeBox.setSelectedItem(seller.getSellerType());
-        energySourceBox.setSelectedItem(seller.getEnergySource());
+        sellerTypeBox.setSelectedItem(
+            seller.getSellerType()
+        );
+
+        energySourceBox.setSelectedItem(
+            seller.getEnergySource()
+        );
 
         capacityField.setText(
-            String.valueOf(seller.getGenerationCapacityKw())
+            String.valueOf(
+                seller.getGenerationCapacityKw()
+            )
         );
 
         hoursField.setText(
-            String.valueOf(seller.getOperatingHours())
+            String.valueOf(
+                seller.getOperatingHours()
+            )
         );
 
         performanceField.setText(
-            String.valueOf(seller.getPerformanceRatio())
+            String.valueOf(
+                seller.getPerformanceRatio()
+            )
         );
 
         consumptionField.setText(
-            String.valueOf(seller.getOwnConsumptionUnits())
+            String.valueOf(
+                seller.getOwnConsumptionUnits()
+            )
         );
     }
 
@@ -199,16 +275,24 @@ public class SellerProfileScreen extends JFrame {
                 (String) energySourceBox.getSelectedItem();
 
             double capacity =
-                Double.parseDouble(capacityField.getText().trim());
+                Double.parseDouble(
+                    capacityField.getText().trim()
+                );
 
             double hours =
-                Double.parseDouble(hoursField.getText().trim());
+                Double.parseDouble(
+                    hoursField.getText().trim()
+                );
 
             double performance =
-                Double.parseDouble(performanceField.getText().trim());
+                Double.parseDouble(
+                    performanceField.getText().trim()
+                );
 
             double consumption =
-                Double.parseDouble(consumptionField.getText().trim());
+                Double.parseDouble(
+                    consumptionField.getText().trim()
+                );
 
             seller.configureProfile(
                 sellerType,
@@ -219,12 +303,13 @@ public class SellerProfileScreen extends JFrame {
                 consumption
             );
 
-            // Save updated seller information to the local file
             marketplaceData.saveUsers();
 
             JOptionPane.showMessageDialog(
                 this,
-                "Seller profile saved successfully!"
+                "Seller profile saved successfully!",
+                "Profile Saved",
+                JOptionPane.INFORMATION_MESSAGE
             );
 
             dispose();
@@ -254,6 +339,107 @@ public class SellerProfileScreen extends JFrame {
                 "Profile was updated, but could not be saved to file.\n"
                 + ex.getMessage(),
                 "Storage Error",
+                JOptionPane.ERROR_MESSAGE
+            );
+        }
+    }
+
+    // ACCOUNT DELETION
+    private void deleteAccount() {
+
+        JPasswordField passwordField = new JPasswordField(18);
+
+        JPanel passwordPanel = new JPanel(
+            new GridLayout(0, 1, 5, 5)
+        );
+
+        passwordPanel.add(
+            new JLabel("Enter your account password:")
+        );
+
+        passwordPanel.add(passwordField);
+
+        int passwordResult =
+            JOptionPane.showConfirmDialog(
+                this,
+                passwordPanel,
+                "Verify Your Identity",
+                JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.WARNING_MESSAGE
+            );
+
+        if (passwordResult != JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        char[] enteredPassword =
+            passwordField.getPassword();
+
+        boolean passwordCorrect;
+
+        try {
+
+            passwordCorrect = seller.verifyPassword(
+                new String(enteredPassword)
+            );
+
+        } finally {
+
+            Arrays.fill(enteredPassword, '\0');
+            passwordField.setText("");
+        }
+
+        if (!passwordCorrect) {
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Incorrect password. Your account has not been deleted.",
+                "Password Verification Failed",
+                JOptionPane.ERROR_MESSAGE
+            );
+
+            return;
+        }
+
+        int confirmation =
+            JOptionPane.showConfirmDialog(
+                this,
+                "Are you sure you want to permanently delete your account?\n\n"
+                + "Your account, published offers, and associated "
+                + "transaction records will be removed.\n\n"
+                + "This action cannot be undone.",
+                "Confirm Account Deletion",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE
+            );
+
+        if (confirmation != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        try {
+
+            marketplaceData.removeUser(seller);
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Your account has been permanently deleted.",
+                "Account Deleted",
+                JOptionPane.INFORMATION_MESSAGE
+            );
+
+            dispose();
+
+            new WelcomeScreen(marketplaceData);
+
+        } catch (IllegalArgumentException
+                | IllegalStateException ex) {
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Account deletion could not be completed.\n"
+                + ex.getMessage(),
+                "Deletion Error",
                 JOptionPane.ERROR_MESSAGE
             );
         }

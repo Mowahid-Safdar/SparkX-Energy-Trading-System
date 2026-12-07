@@ -1,3 +1,4 @@
+
 package sparkX.gui;
 
 import javax.swing.*;
@@ -11,6 +12,7 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 
 import javax.imageio.ImageIO;
 
@@ -204,22 +206,25 @@ public class BuyerDashboard extends JFrame {
         JPanel sectionCards = new JPanel(sectionLayout);
         sectionCards.setBackground(panelColor);
 
-        // MARKETPLACE WITH BUYER OVERVIEW
+        // MARKETPLACE
         sectionCards.add(
             createBuyerMarketplacePanel(),
             "marketplace"
         );
 
+        // TRANSACTION HISTORY
         sectionCards.add(
             createTransactionHistoryPanel(),
             "history"
         );
 
+        // AI ENERGY ADVISOR
         sectionCards.add(
             createAdvisorPanel(),
             "advisor"
         );
 
+        // PLATFORM SUPPORT
         sectionCards.add(
             new PlatformSupportPanel("Buyer"),
             "support"
@@ -229,7 +234,9 @@ public class BuyerDashboard extends JFrame {
         JPanel buyerProfilePage = new JPanel(
             new BorderLayout(0, 12)
         );
+
         buyerProfilePage.setBackground(backgroundColor);
+
         buyerProfilePage.setBorder(
             BorderFactory.createEmptyBorder(12, 12, 12, 12)
         );
@@ -246,6 +253,7 @@ public class BuyerDashboard extends JFrame {
         );
 
         buyerProfileScroll.setBorder(null);
+
         buyerProfileScroll.getViewport().setBackground(
             backgroundColor
         );
@@ -274,7 +282,9 @@ public class BuyerDashboard extends JFrame {
         JPanel navigationPanel = new JPanel(
             new FlowLayout(FlowLayout.CENTER, 12, 8)
         );
+
         navigationPanel.setBackground(backgroundColor);
+
         navigationPanel.setBorder(
             BorderFactory.createEmptyBorder(2, 0, 8, 0)
         );
@@ -321,6 +331,7 @@ public class BuyerDashboard extends JFrame {
         sectionCards.setPreferredSize(
             new Dimension(1150, 440)
         );
+
         sectionCards.setMinimumSize(
             new Dimension(900, 350)
         );
@@ -345,6 +356,7 @@ public class BuyerDashboard extends JFrame {
         );
 
         marketplaceTab.setBackground(backgroundColor);
+
         marketplaceTab.setBorder(
             BorderFactory.createEmptyBorder(15, 15, 15, 15)
         );
@@ -372,9 +384,11 @@ public class BuyerDashboard extends JFrame {
         overviewPanel.setBackground(backgroundColor);
 
         JLabel heading = new JLabel("Buyer Overview");
+
         heading.setFont(
             new Font("Segoe UI", Font.BOLD, 19)
         );
+
         heading.setForeground(blueColor);
 
         overviewPanel.add(
@@ -431,9 +445,11 @@ public class BuyerDashboard extends JFrame {
         button.setFont(
             new Font("Segoe UI", Font.BOLD, 13)
         );
+
         button.setPreferredSize(
             new Dimension(215, 46)
         );
+
         button.setFocusPainted(false);
         button.setBorderPainted(false);
         button.setOpaque(false);
@@ -496,6 +512,7 @@ public class BuyerDashboard extends JFrame {
         );
 
         marketplacePanel.setBackground(panelColor);
+
         marketplacePanel.setBorder(
             BorderFactory.createEmptyBorder(15, 15, 15, 15)
         );
@@ -580,6 +597,7 @@ public class BuyerDashboard extends JFrame {
             );
 
             emptyLabel.setForeground(mutedColor);
+
             emptyLabel.setHorizontalAlignment(
                 SwingConstants.CENTER
             );
@@ -613,6 +631,7 @@ public class BuyerDashboard extends JFrame {
         );
 
         historyPanel.setBackground(panelColor);
+
         historyPanel.setBorder(
             BorderFactory.createEmptyBorder(15, 15, 15, 15)
         );
@@ -718,6 +737,7 @@ public class BuyerDashboard extends JFrame {
         );
 
         countLabel.setForeground(mutedColor);
+
         countLabel.setFont(
             new Font("Segoe UI", Font.PLAIN, 13)
         );
@@ -731,6 +751,7 @@ public class BuyerDashboard extends JFrame {
             );
 
             emptyLabel.setForeground(mutedColor);
+
             emptyLabel.setHorizontalAlignment(
                 SwingConstants.CENTER
             );
@@ -767,6 +788,7 @@ public class BuyerDashboard extends JFrame {
         );
 
         advisorPanel.setBackground(panelColor);
+
         advisorPanel.setBorder(
             BorderFactory.createEmptyBorder(20, 20, 20, 20)
         );
@@ -943,6 +965,7 @@ public class BuyerDashboard extends JFrame {
                 protected void done() {
 
                     advisorButton.setEnabled(true);
+
                     advisorButton.setText(
                         "Get Offer Recommendation"
                     );
@@ -1235,6 +1258,7 @@ public class BuyerDashboard extends JFrame {
         );
 
         avatarLabel.setOpaque(true);
+
         avatarLabel.setBackground(
             new Color(31, 56, 70)
         );
@@ -1372,7 +1396,142 @@ public class BuyerDashboard extends JFrame {
         outerPanel.add(avatarPanel, BorderLayout.NORTH);
         outerPanel.add(detailsPanel, BorderLayout.CENTER);
 
+        // ACCOUNT DELETION SECTION
+        JPanel accountActionsPanel = new JPanel(
+            new FlowLayout(FlowLayout.CENTER, 10, 15)
+        );
+
+        accountActionsPanel.setBackground(backgroundColor);
+
+        JButton deleteAccountButton =
+            new RoundedButton("Delete Account");
+
+        styleButton(
+            deleteAccountButton,
+            new Color(180, 55, 65),
+            Color.WHITE
+        );
+
+        deleteAccountButton.addActionListener(
+            e -> deleteBuyerAccount()
+        );
+
+        accountActionsPanel.add(deleteAccountButton);
+
+        outerPanel.add(
+            accountActionsPanel,
+            BorderLayout.SOUTH
+        );
+
         return outerPanel;
+    }
+
+    // PERMANENTLY DELETE BUYER ACCOUNT
+    private void deleteBuyerAccount() {
+
+        // STEP 1: PASSWORD VERIFICATION
+        JPasswordField passwordField = new JPasswordField(20);
+
+        JPanel passwordPanel = new JPanel(
+            new BorderLayout(5, 10)
+        );
+
+        passwordPanel.add(
+            new JLabel("Enter your password to continue:"),
+            BorderLayout.NORTH
+        );
+
+        passwordPanel.add(
+            passwordField,
+            BorderLayout.CENTER
+        );
+
+        int passwordResult = JOptionPane.showConfirmDialog(
+            this,
+            passwordPanel,
+            "Verify Your Identity",
+            JOptionPane.OK_CANCEL_OPTION,
+            JOptionPane.WARNING_MESSAGE
+        );
+
+        if (passwordResult != JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        char[] enteredPassword = passwordField.getPassword();
+
+        boolean passwordCorrect;
+
+        try {
+
+            passwordCorrect = buyer.verifyPassword(
+                new String(enteredPassword)
+            );
+
+        } finally {
+
+            Arrays.fill(enteredPassword, '\0');
+        }
+
+        // STEP 2: CHECK PASSWORD
+        if (!passwordCorrect) {
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Incorrect password. Your account has not been deleted.",
+                "Authentication Failed",
+                JOptionPane.ERROR_MESSAGE
+            );
+
+            return;
+        }
+
+        // STEP 3: FINAL CONFIRMATION
+        int confirmation = JOptionPane.showConfirmDialog(
+            this,
+            "Are you absolutely sure you want to permanently delete "
+            + "your SparkX account?\n\n"
+            + "Participant ID: " + buyer.getUserId()
+            + "\nEmail: " + buyer.getEmail()
+            + "\n\nYour account and associated marketplace records "
+            + "will be permanently removed.\n"
+            + "This action cannot be undone.",
+            "Confirm Account Deletion",
+            JOptionPane.YES_NO_OPTION,
+            JOptionPane.WARNING_MESSAGE
+        );
+
+        if (confirmation != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        // STEP 4: REMOVE ACCOUNT AND RELATED RECORDS
+        try {
+
+            marketplaceData.removeUser(buyer);
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Your SparkX buyer account has been permanently deleted.",
+                "Account Deleted",
+                JOptionPane.INFORMATION_MESSAGE
+            );
+
+            // STEP 5: CLOSE DASHBOARD AND RETURN TO WELCOME SCREEN
+            dispose();
+
+            new WelcomeScreen(marketplaceData);
+
+        } catch (Exception ex) {
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Account deletion could not be completed.\n\n"
+                + ex.getMessage(),
+                "Deletion Failed",
+                JOptionPane.ERROR_MESSAGE
+            );
+        }
     }
 
     private void addProfileDetail(

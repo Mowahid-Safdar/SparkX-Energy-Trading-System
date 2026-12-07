@@ -5,7 +5,9 @@ import sparkX.model.Buyer;
 import sparkX.model.EnergyOffer;
 import sparkX.model.Seller;
 import sparkX.model.Transaction;
+import sparkX.model.User;
 import sparkX.util.ActivityLogger;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Collections;
@@ -60,9 +62,12 @@ public class TradingService {
         offers.add(offer);
 
         nextOfferId++;
-        ActivityLogger.log("Published offer " + offerId + " by seller "
-            + seller.getUserId() + ": " + units + " units at Rs. "
-            + pricePerUnit + " per unit.");
+
+        ActivityLogger.log(
+            "Published offer " + offerId + " by seller "
+            + seller.getUserId() + ": " + units
+            + " units at Rs. " + pricePerUnit + " per unit."
+        );
 
         return offer;
     }
@@ -151,9 +156,12 @@ public class TradingService {
         transactions.add(transaction);
 
         nextTransactionId++;
-        ActivityLogger.log("Completed transaction " + transactionId
-            + " for buyer " + buyer.getUserId() + " against offer "
-            + offer.getOfferId() + ".");
+
+        ActivityLogger.log(
+            "Completed transaction " + transactionId
+            + " for buyer " + buyer.getUserId()
+            + " against offer " + offer.getOfferId() + "."
+        );
 
         return transaction;
     }
@@ -190,7 +198,10 @@ public class TradingService {
         }
 
         offer.cancelOffer();
-        ActivityLogger.log("Cancelled offer " + offer.getOfferId() + ".");
+
+        ActivityLogger.log(
+            "Cancelled offer " + offer.getOfferId() + "."
+        );
     }
 
     // Restore an offer from saved data.
@@ -297,24 +308,90 @@ public class TradingService {
         }
     }
 
+    /*
+     * Permanently removes records associated with a deleted participant.
+     *
+     * Offers published by a deleted seller are removed.
+     * Transactions involving a deleted buyer or seller are removed.
+     */
+    public void removeUserRecords(User user) {
+
+        if (user == null) {
+            throw new IllegalArgumentException(
+                "User cannot be null."
+            );
+        }
+
+        String userId = user.getUserId();
+
+        // Remove offers published by this participant.
+        for (int i = offers.size() - 1; i >= 0; i--) {
+
+            EnergyOffer offer = offers.get(i);
+
+            if (offer.getSeller().getUserId()
+                    .equalsIgnoreCase(userId)) {
+
+                // Release any units reserved by an active offer.
+                if (offer.isActive()) {
+                    offer.cancelOffer();
+                }
+
+                offers.remove(i);
+            }
+        }
+
+        // Remove transactions involving this participant.
+        for (int i = transactions.size() - 1; i >= 0; i--) {
+
+            Transaction transaction = transactions.get(i);
+
+            boolean isBuyer =
+                transaction.getBuyer().getUserId()
+                    .equalsIgnoreCase(userId);
+
+            boolean isSeller =
+                transaction.getSeller().getUserId()
+                    .equalsIgnoreCase(userId);
+
+            if (isBuyer || isSeller) {
+                transactions.remove(i);
+            }
+        }
+
+        ActivityLogger.log(
+            "Removed marketplace records for participant "
+            + userId + "."
+        );
+    }
+
     /**
      * Returns completed transaction values for reporting.
      * Adding primitive double values to List<Double> demonstrates autoboxing.
      */
     public List<Double> getTransactionAmounts() {
+
         List<Double> amounts = new ArrayList<>();
+
         for (Transaction transaction : transactions) {
             amounts.add(transaction.getTotalAmount());
         }
+
         return Collections.unmodifiableList(amounts);
     }
 
-    /** Summarizes total marketplace turnover; Double values are unboxed in the sum. */
+    /**
+     * Summarizes total marketplace turnover.
+     * Double values are unboxed in the sum.
+     */
     public double getTotalTransactionVolume() {
+
         Double total = 0.0;
+
         for (Double amount : getTransactionAmounts()) {
             total += amount;
         }
+
         return total;
     }
 

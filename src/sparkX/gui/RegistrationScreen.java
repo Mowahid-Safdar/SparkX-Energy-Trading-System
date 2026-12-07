@@ -1051,8 +1051,7 @@ public class RegistrationScreen extends JFrame {
 
         try {
 
-            String userId =
-                "USR-" + (marketplaceData.getUserCount() + 1);
+        	String userId = marketplaceData.generateNextUserId();
 
             User newUser;
 
