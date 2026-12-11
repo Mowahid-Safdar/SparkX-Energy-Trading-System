@@ -6,7 +6,7 @@ import javax.swing.SwingUtilities;
 import sparkX.data.MarketplaceData;
 import sparkX.gui.WelcomeScreen;
 
-public class SparkXApp {
+public class SparkXApp { 
 
     public static void main(String[] args) {
 

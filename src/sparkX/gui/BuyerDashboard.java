@@ -24,23 +24,43 @@ import sparkX.model.Transaction;
 
 public class BuyerDashboard extends JFrame {
 
-    private MarketplaceData marketplaceData;
-    private Buyer buyer;
+    private final MarketplaceData marketplaceData;
+    private final Buyer buyer;
+    private final GroqService groqService;
 
-    private final Color backgroundColor = new Color(16, 28, 41);
-    private final Color panelColor = new Color(23, 43, 56);
-    private final Color blueColor = new Color(53, 184, 197);
-    private final Color textColor = new Color(234, 241, 245);
-    private final Color mutedColor = new Color(166, 184, 194);
-
+    private JPanel sidebarPanel;
     private JPanel mainPanel;
+    private JPanel sectionCards;
+
+    private CardLayout sectionLayout;
+
+    private JButton[] navigationButtons;
+    private JButton themeButton;
+
     private JTable offersTable;
     private EnergyOffer[] displayedOffers;
     private int displayedOfferCount;
 
     private JTextArea advisorOutput;
     private JButton advisorButton;
-    private GroqService groqService;
+
+    private String currentSection = "marketplace";
+
+    private static final String[] SECTION_KEYS = {
+        "marketplace",
+        "history",
+        "advisor",
+        "support",
+        "profile"
+    };
+
+    private static final String[] SECTION_NAMES = {
+        "Marketplace",
+        "Transaction History",
+        "AI Energy Advisor",
+        "Platform Support",
+        "My Profile"
+    };
 
     public BuyerDashboard(
             MarketplaceData marketplaceData,
@@ -49,488 +69,739 @@ public class BuyerDashboard extends JFrame {
         this.marketplaceData = marketplaceData;
         this.buyer = buyer;
 
-        groqService = new GroqService();
+        this.groqService = new GroqService();
 
-        setTitle("SparkX - Buyer Dashboard");
-        setJMenuBar(SparkXMenuBar.create(this, marketplaceData));
-        setSize(1350, 900);
-        setMinimumSize(new Dimension(1100, 750));
+        setTitle("SparkX | Buyer Dashboard");
+        setSize(1440, 900);
+        setMinimumSize(new Dimension(1100, 700));
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setResizable(true);
 
-        getContentPane().setBackground(backgroundColor);
-        setLayout(new BorderLayout(15, 15));
+        setLayout(new BorderLayout());
 
-        // HEADER
-        JPanel headerPanel = new JPanel(new BorderLayout());
-        headerPanel.setBackground(panelColor);
-        headerPanel.setBorder(
-            BorderFactory.createEmptyBorder(20, 30, 20, 30)
+        rebuildInterface();
+
+        setVisible(true);
+        SparkXTheme.maximize(this);
+    }
+
+    // =========================================================
+    // MAIN INTERFACE
+    // =========================================================
+
+    private void rebuildInterface() {
+
+        getContentPane().removeAll();
+
+        getContentPane().setBackground(
+            SparkXTheme.background()
         );
 
-        JLabel titleLabel = new JLabel("SparkX | Buyer Dashboard");
-        titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 24));
-        titleLabel.setForeground(blueColor);
+        sidebarPanel = createSidebar();
 
-        JLabel welcomeLabel = new JLabel(
-            "Welcome, " + buyer.getFullName()
-        );
-        welcomeLabel.setFont(new Font("Segoe UI", Font.PLAIN, 15));
-        welcomeLabel.setForeground(textColor);
-
-        headerPanel.add(titleLabel, BorderLayout.WEST);
-        headerPanel.add(welcomeLabel, BorderLayout.EAST);
-
-        add(headerPanel, BorderLayout.NORTH);
-
-        // MAIN CONTENT
         mainPanel = new JPanel(new BorderLayout());
-        mainPanel.setBackground(backgroundColor);
-        mainPanel.setBorder(
-            BorderFactory.createEmptyBorder(15, 30, 15, 30)
+
+        mainPanel.setBackground(
+            SparkXTheme.background()
         );
 
+        mainPanel.setBorder(
+            BorderFactory.createEmptyBorder(0, 0, 0, 0)
+        );
+
+        add(sidebarPanel, BorderLayout.WEST);
         add(mainPanel, BorderLayout.CENTER);
 
-        // FOOTER
-        JPanel footerPanel = new JPanel(
-            new FlowLayout(FlowLayout.CENTER, 12, 12)
-        );
-        footerPanel.setBackground(backgroundColor);
+        refreshDashboard();
 
-        JButton purchaseButton =
-            new RoundedButton("Purchase Selected Offer");
-        styleButton(purchaseButton, blueColor, Color.WHITE);
-        purchaseButton.addActionListener(
-            e -> purchaseSelectedOffer()
-        );
+        revalidate();
+        repaint();
+    }
 
-        JButton refreshButton =
-            new RoundedButton("Refresh Marketplace");
-        styleButton(refreshButton, panelColor, textColor);
-        refreshButton.addActionListener(
-            e -> refreshDashboard()
-        );
+    private JPanel createSidebar() {
 
-        JButton configureButton =
-            new RoundedButton("Configure Profile");
-        styleButton(configureButton, panelColor, textColor);
-        configureButton.addActionListener(
-            e -> openProfileScreen()
+        JPanel sidebar = new JPanel(new BorderLayout());
+
+        sidebar.setPreferredSize(new Dimension(255, 0));
+        sidebar.setBackground(SparkXTheme.sidebar());
+
+        sidebar.setBorder(
+            BorderFactory.createMatteBorder(
+                0, 0, 0, 1,
+                SparkXTheme.border()
+            )
         );
 
-        JButton logoutButton = new RoundedButton("Logout");
-        styleButton(logoutButton, panelColor, textColor);
+        // BRAND
+        JPanel brandPanel = new JPanel(
+            new BorderLayout(12, 0)
+        );
+
+        brandPanel.setBackground(SparkXTheme.sidebar());
+
+        brandPanel.setBorder(
+            BorderFactory.createEmptyBorder(
+                28, 22, 28, 18
+            )
+        );
+
+        JPanel logo = new JPanel(new GridBagLayout());
+
+        logo.setPreferredSize(new Dimension(42, 42));
+        logo.setBackground(SparkXTheme.green());
+
+        JLabel logoText = new JLabel("S");
+
+        logoText.setFont(
+            new Font("Segoe UI", Font.BOLD, 25)
+        );
+
+        logoText.setForeground(SparkXTheme.buttonText());
+
+        logo.add(logoText);
+
+        JPanel brandText = new JPanel();
+
+        brandText.setBackground(SparkXTheme.sidebar());
+
+        brandText.setLayout(
+            new BoxLayout(brandText, BoxLayout.Y_AXIS)
+        );
+
+        JLabel brandName = new JLabel("SparkX");
+
+        brandName.setFont(
+            new Font("Segoe UI", Font.BOLD, 22)
+        );
+
+        brandName.setForeground(SparkXTheme.text());
+
+        JLabel brandSubtitle = new JLabel("ENERGY MARKETPLACE");
+
+        brandSubtitle.setFont(
+            new Font("Segoe UI", Font.BOLD, 9)
+        );
+
+        brandSubtitle.setForeground(SparkXTheme.muted());
+
+        brandText.add(brandName);
+        brandText.add(Box.createVerticalStrut(3));
+        brandText.add(brandSubtitle);
+
+        brandPanel.add(logo, BorderLayout.WEST);
+        brandPanel.add(brandText, BorderLayout.CENTER);
+
+        sidebar.add(brandPanel, BorderLayout.NORTH);
+
+        // NAVIGATION
+        JPanel navigationPanel = new JPanel();
+
+        navigationPanel.setBackground(SparkXTheme.sidebar());
+
+        navigationPanel.setLayout(
+            new BoxLayout(navigationPanel, BoxLayout.Y_AXIS)
+        );
+
+        navigationPanel.setBorder(
+            BorderFactory.createEmptyBorder(
+                10, 14, 10, 14
+            )
+        );
+
+        JLabel navigationHeading = new JLabel("WORKSPACE");
+
+        navigationHeading.setFont(
+            new Font("Segoe UI", Font.BOLD, 10)
+        );
+
+        navigationHeading.setForeground(SparkXTheme.muted());
+
+        navigationHeading.setBorder(
+            BorderFactory.createEmptyBorder(
+                0, 12, 12, 0
+            )
+        );
+
+        navigationHeading.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        navigationPanel.add(navigationHeading);
+
+        navigationButtons = new JButton[SECTION_KEYS.length];
+
+        for (int i = 0; i < SECTION_KEYS.length; i++) {
+
+            final int index = i;
+
+            JButton button = createNavigationButton(
+                SECTION_NAMES[i],
+                i == 0
+            );
+
+            button.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+            button.addActionListener(e ->
+                showSection(SECTION_KEYS[index], index)
+            );
+
+            navigationButtons[i] = button;
+
+            navigationPanel.add(button);
+            navigationPanel.add(Box.createVerticalStrut(6));
+        }
+
+        sidebar.add(navigationPanel, BorderLayout.CENTER);
+
+        // SIDEBAR BOTTOM
+        JPanel bottomPanel = new JPanel();
+
+        bottomPanel.setBackground(SparkXTheme.sidebar());
+
+        bottomPanel.setLayout(
+            new BoxLayout(bottomPanel, BoxLayout.Y_AXIS)
+        );
+
+        bottomPanel.setBorder(
+            BorderFactory.createEmptyBorder(
+                12, 14, 22, 14
+            )
+        );
+
+        JSeparator separator = new JSeparator();
+
+        separator.setForeground(SparkXTheme.border());
+        separator.setBackground(SparkXTheme.border());
+
+        separator.setMaximumSize(
+            new Dimension(Integer.MAX_VALUE, 1)
+        );
+
+        bottomPanel.add(separator);
+        bottomPanel.add(Box.createVerticalStrut(15));
+
+        themeButton = createNavigationButton(
+            SparkXTheme.isDark()
+                ? "Switch to Light Mode"
+                : "Switch to Dark Mode",
+            false
+        );
+
+        themeButton.addActionListener(e -> {
+
+            SparkXTheme.toggleTheme();
+
+            rebuildInterface();
+        });
+
+        themeButton.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JButton logoutButton = createNavigationButton(
+            "Log Out",
+            false
+        );
+
+        logoutButton.setForeground(
+            new Color(220, 90, 90)
+        );
+
+        logoutButton.setAlignmentX(Component.LEFT_ALIGNMENT);
+
         logoutButton.addActionListener(e -> {
             new WelcomeScreen(marketplaceData);
             dispose();
         });
 
-        footerPanel.add(purchaseButton);
-        footerPanel.add(refreshButton);
-        footerPanel.add(configureButton);
-        footerPanel.add(logoutButton);
+        bottomPanel.add(themeButton);
+        bottomPanel.add(Box.createVerticalStrut(6));
+        bottomPanel.add(logoutButton);
 
-        add(footerPanel, BorderLayout.SOUTH);
+        sidebar.add(bottomPanel, BorderLayout.SOUTH);
 
-        SparkXTheme.apply(this);
-
-        refreshDashboard();
-
-        setVisible(true);
-
-        SparkXTheme.maximize(this);
+        return sidebar;
     }
 
-    private void styleButton(
-            JButton button,
-            Color background,
-            Color foreground) {
-
-        button.setBackground(background);
-        button.setForeground(foreground);
-        button.setFocusPainted(false);
-        button.setContentAreaFilled(false);
-        button.setOpaque(false);
-        button.setBorderPainted(false);
-
-        button.setBorder(
-            BorderFactory.createEmptyBorder(10, 20, 10, 20)
-        );
-
-        button.setFont(
-            new Font("Segoe UI", Font.BOLD, 12)
-        );
-
-        button.setCursor(
-            Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
-        );
-    }
-
-    private void openProfileScreen() {
-
-        setEnabled(false);
-
-        BuyerProfileScreen profileScreen =
-            new BuyerProfileScreen(buyer, marketplaceData);
-
-        profileScreen.addWindowListener(
-            new java.awt.event.WindowAdapter() {
-
-                @Override
-                public void windowClosed(
-                        java.awt.event.WindowEvent e) {
-
-                    refreshDashboard();
-                    setEnabled(true);
-                    toFront();
-                }
-            }
-        );
-    }
-
-    // REFRESH DASHBOARD
-    private void refreshDashboard() {
-
-        mainPanel.removeAll();
-
-        JPanel contentPanel = new JPanel();
-        contentPanel.setBackground(backgroundColor);
-        contentPanel.setLayout(
-            new BoxLayout(contentPanel, BoxLayout.Y_AXIS)
-        );
-
-        // DASHBOARD SECTIONS
-        CardLayout sectionLayout = new CardLayout();
-        JPanel sectionCards = new JPanel(sectionLayout);
-        sectionCards.setBackground(panelColor);
-
-        // MARKETPLACE
-        sectionCards.add(
-            createBuyerMarketplacePanel(),
-            "marketplace"
-        );
-
-        // TRANSACTION HISTORY
-        sectionCards.add(
-            createTransactionHistoryPanel(),
-            "history"
-        );
-
-        // AI ENERGY ADVISOR
-        sectionCards.add(
-            createAdvisorPanel(),
-            "advisor"
-        );
-
-        // PLATFORM SUPPORT
-        sectionCards.add(
-            new PlatformSupportPanel("Buyer"),
-            "support"
-        );
-
-        // PROFILE PAGE
-        JPanel buyerProfilePage = new JPanel(
-            new BorderLayout(0, 12)
-        );
-
-        buyerProfilePage.setBackground(backgroundColor);
-
-        buyerProfilePage.setBorder(
-            BorderFactory.createEmptyBorder(12, 12, 12, 12)
-        );
-
-        buyerProfilePage.add(
-            createProfilePanel(),
-            BorderLayout.CENTER
-        );
-
-        JScrollPane buyerProfileScroll = new JScrollPane(
-            buyerProfilePage,
-            JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
-            JScrollPane.HORIZONTAL_SCROLLBAR_NEVER
-        );
-
-        buyerProfileScroll.setBorder(null);
-
-        buyerProfileScroll.getViewport().setBackground(
-            backgroundColor
-        );
-
-        sectionCards.add(
-            buyerProfileScroll,
-            "profile"
-        );
-
-        // NAVIGATION BUTTONS
-        JButton marketplaceButton =
-            createSectionButton("Marketplace", true);
-
-        JButton historyButton =
-            createSectionButton("Transaction History", false);
-
-        JButton advisorSectionButton =
-            createSectionButton("AI Energy Advisor", false);
-
-        JButton supportButton =
-            createSectionButton("Platform Support", false);
-
-        JButton profileButton =
-            createSectionButton("Profile", false);
-
-        JPanel navigationPanel = new JPanel(
-            new FlowLayout(FlowLayout.CENTER, 12, 8)
-        );
-
-        navigationPanel.setBackground(backgroundColor);
-
-        navigationPanel.setBorder(
-            BorderFactory.createEmptyBorder(2, 0, 8, 0)
-        );
-
-        navigationPanel.add(marketplaceButton);
-        navigationPanel.add(historyButton);
-        navigationPanel.add(advisorSectionButton);
-        navigationPanel.add(supportButton);
-        navigationPanel.add(profileButton);
-
-        JButton[] sectionButtons = {
-            marketplaceButton,
-            historyButton,
-            advisorSectionButton,
-            supportButton,
-            profileButton
-        };
-
-        marketplaceButton.addActionListener(e -> {
-            sectionLayout.show(sectionCards, "marketplace");
-            updateSectionButtons(sectionButtons, 0);
-        });
-
-        historyButton.addActionListener(e -> {
-            sectionLayout.show(sectionCards, "history");
-            updateSectionButtons(sectionButtons, 1);
-        });
-
-        advisorSectionButton.addActionListener(e -> {
-            sectionLayout.show(sectionCards, "advisor");
-            updateSectionButtons(sectionButtons, 2);
-        });
-
-        supportButton.addActionListener(e -> {
-            sectionLayout.show(sectionCards, "support");
-            updateSectionButtons(sectionButtons, 3);
-        });
-
-        profileButton.addActionListener(e -> {
-            sectionLayout.show(sectionCards, "profile");
-            updateSectionButtons(sectionButtons, 4);
-        });
-
-        sectionCards.setPreferredSize(
-            new Dimension(1150, 440)
-        );
-
-        sectionCards.setMinimumSize(
-            new Dimension(900, 350)
-        );
-
-        contentPanel.add(navigationPanel);
-        contentPanel.add(sectionCards);
-
-        mainPanel.add(
-            contentPanel,
-            BorderLayout.CENTER
-        );
-
-        mainPanel.revalidate();
-        mainPanel.repaint();
-    }
-
-    // BUYER MARKETPLACE WITH OVERVIEW
-    private JPanel createBuyerMarketplacePanel() {
-
-        JPanel marketplaceTab = new JPanel(
-            new BorderLayout(0, 15)
-        );
-
-        marketplaceTab.setBackground(backgroundColor);
-
-        marketplaceTab.setBorder(
-            BorderFactory.createEmptyBorder(15, 15, 15, 15)
-        );
-
-        marketplaceTab.add(
-            createBuyerOverviewPanel(),
-            BorderLayout.NORTH
-        );
-
-        marketplaceTab.add(
-            createMarketplacePanel(),
-            BorderLayout.CENTER
-        );
-
-        return marketplaceTab;
-    }
-
-    // BUYER OVERVIEW
-    private JPanel createBuyerOverviewPanel() {
-
-        JPanel overviewPanel = new JPanel(
-            new BorderLayout(0, 12)
-        );
-
-        overviewPanel.setBackground(backgroundColor);
-
-        JLabel heading = new JLabel("Buyer Overview");
-
-        heading.setFont(
-            new Font("Segoe UI", Font.BOLD, 19)
-        );
-
-        heading.setForeground(blueColor);
-
-        overviewPanel.add(
-            heading,
-            BorderLayout.NORTH
-        );
-
-        JPanel cardsPanel = new JPanel(
-            new GridLayout(1, 3, 14, 0)
-        );
-
-        cardsPanel.setBackground(backgroundColor);
-
-        cardsPanel.add(createInfoCard(
-            "Remaining Demand",
-            String.format("%.2f units", buyer.getRequiredUnits())
-        ));
-
-        cardsPanel.add(createInfoCard(
-            "Maximum Price / Unit",
-            "Rs. " + String.format(
-                "%.2f",
-                buyer.getMaxPricePerUnit()
-            )
-        ));
-
-        cardsPanel.add(createInfoCard(
-            "Total Spent",
-            "Rs. " + String.format(
-                "%.2f",
-                buyer.getTotalSpent()
-            )
-        ));
-
-        overviewPanel.add(
-            cardsPanel,
-            BorderLayout.CENTER
-        );
-
-        overviewPanel.setPreferredSize(
-            new Dimension(100, 150)
-        );
-
-        return overviewPanel;
-    }
-
-    // NAVIGATION BUTTONS
-    private JButton createSectionButton(
+    private JButton createNavigationButton(
             String text,
             boolean selected) {
 
-        JButton button = new RoundedButton(text);
+        JButton button = new JButton(text);
+
+        button.setHorizontalAlignment(SwingConstants.LEFT);
 
         button.setFont(
             new Font("Segoe UI", Font.BOLD, 13)
         );
 
-        button.setPreferredSize(
-            new Dimension(215, 46)
-        );
+        button.setPreferredSize(new Dimension(220, 44));
+        button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
 
         button.setFocusPainted(false);
         button.setBorderPainted(false);
-        button.setOpaque(false);
-        button.setContentAreaFilled(false);
+        button.setOpaque(true);
+
+        button.setBorder(
+            BorderFactory.createEmptyBorder(
+                0, 14, 0, 10
+            )
+        );
 
         button.setCursor(
             Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
         );
 
-        button.setBorder(
-            BorderFactory.createEmptyBorder(10, 18, 10, 18)
-        );
-
-        setSectionButtonState(button, selected);
+        setNavigationButtonState(button, selected);
 
         return button;
     }
 
-    private void updateSectionButtons(
-            JButton[] buttons,
-            int selectedIndex) {
-
-        for (int i = 0; i < buttons.length; i++) {
-            setSectionButtonState(
-                buttons[i],
-                i == selectedIndex
-            );
-        }
-    }
-
-    private void setSectionButtonState(
+    private void setNavigationButtonState(
             JButton button,
             boolean selected) {
 
-        Color foreground = selected
-            ? new Color(8, 28, 35)
-            : textColor;
+        if (selected) {
 
-        button.setBackground(
-            selected
-                ? blueColor
-                : new Color(31, 56, 70)
-        );
+            button.setBackground(SparkXTheme.selection());
+            button.setForeground(SparkXTheme.green());
 
-        button.setForeground(foreground);
+        } else {
 
-        button.putClientProperty(
-            "sparkx.customForeground",
-            foreground
-        );
+            button.setBackground(SparkXTheme.sidebar());
+            button.setForeground(SparkXTheme.muted());
+        }
 
+        button.setOpaque(true);
         button.repaint();
     }
 
+    private void showSection(
+            String section,
+            int selectedIndex) {
+
+        currentSection = section;
+
+        sectionLayout.show(sectionCards, section);
+
+        for (int i = 0; i < navigationButtons.length; i++) {
+
+            setNavigationButtonState(
+                navigationButtons[i],
+                i == selectedIndex
+            );
+        }
+
+        updatePageHeader();
+    }
+
+    // =========================================================
+    // DASHBOARD CONTENT
+    // =========================================================
+
+    private void refreshDashboard() {
+
+        mainPanel.removeAll();
+
+        JPanel headerPanel = createHeaderPanel();
+
+        sectionLayout = new CardLayout();
+
+        sectionCards = new JPanel(sectionLayout);
+
+        sectionCards.setBackground(
+            SparkXTheme.background()
+        );
+
+        sectionCards.add(
+            createBuyerMarketplacePanel(),
+            "marketplace"
+        );
+
+        sectionCards.add(
+            createTransactionHistoryPanel(),
+            "history"
+        );
+
+        sectionCards.add(
+            createAdvisorPanel(),
+            "advisor"
+        );
+
+        sectionCards.add(
+            new PlatformSupportPanel("Buyer"),
+            "support"
+        );
+
+        sectionCards.add(
+            createProfilePage(),
+            "profile"
+        );
+
+        mainPanel.add(headerPanel, BorderLayout.NORTH);
+
+        mainPanel.add(
+            sectionCards,
+            BorderLayout.CENTER
+        );
+
+        int selectedIndex = 0;
+
+        for (int i = 0; i < SECTION_KEYS.length; i++) {
+
+            if (SECTION_KEYS[i].equals(currentSection)) {
+                selectedIndex = i;
+                break;
+            }
+        }
+
+        showSection(currentSection, selectedIndex);
+
+        mainPanel.revalidate();
+        mainPanel.repaint();
+    }
+
+    private JPanel createHeaderPanel() {
+
+        JPanel header = new JPanel(new BorderLayout());
+
+        header.setBackground(
+            SparkXTheme.background()
+        );
+
+        header.setBorder(
+            BorderFactory.createEmptyBorder(
+                27, 32, 18, 32
+            )
+        );
+
+        JPanel titlePanel = new JPanel();
+
+        titlePanel.setBackground(
+            SparkXTheme.background()
+        );
+
+        titlePanel.setLayout(
+            new BoxLayout(titlePanel, BoxLayout.Y_AXIS)
+        );
+
+        JLabel pageTitle = new JLabel(
+            getSectionTitle(currentSection)
+        );
+
+        pageTitle.setName("pageTitle");
+
+        pageTitle.setFont(
+            new Font("Segoe UI", Font.BOLD, 25)
+        );
+
+        pageTitle.setForeground(
+            SparkXTheme.text()
+        );
+
+        JLabel subtitle = new JLabel(
+            getSectionSubtitle(currentSection)
+        );
+
+        subtitle.setName("pageSubtitle");
+
+        subtitle.setFont(
+            new Font("Segoe UI", Font.PLAIN, 13)
+        );
+
+        subtitle.setForeground(
+            SparkXTheme.muted()
+        );
+
+        titlePanel.add(pageTitle);
+        titlePanel.add(Box.createVerticalStrut(5));
+        titlePanel.add(subtitle);
+
+        JPanel userPanel = new JPanel(
+            new FlowLayout(FlowLayout.RIGHT, 10, 5)
+        );
+
+        userPanel.setBackground(
+            SparkXTheme.background()
+        );
+
+        JLabel userInitial = new JLabel(
+            getUserInitial()
+        );
+
+        userInitial.setHorizontalAlignment(
+            SwingConstants.CENTER
+        );
+
+        userInitial.setPreferredSize(
+            new Dimension(38, 38)
+        );
+
+        userInitial.setOpaque(true);
+        userInitial.setBackground(
+            SparkXTheme.selection()
+        );
+
+        userInitial.setForeground(
+            SparkXTheme.green()
+        );
+
+        userInitial.setFont(
+            new Font("Segoe UI", Font.BOLD, 16)
+        );
+
+        JLabel userName = new JLabel(
+            buyer.getFullName()
+        );
+
+        userName.setFont(
+            new Font("Segoe UI", Font.BOLD, 13)
+        );
+
+        userName.setForeground(
+            SparkXTheme.text()
+        );
+
+        userPanel.add(userInitial);
+        userPanel.add(userName);
+
+        header.add(titlePanel, BorderLayout.WEST);
+        header.add(userPanel, BorderLayout.EAST);
+
+        return header;
+    }
+
+    private void updatePageHeader() {
+
+        if (mainPanel == null) {
+            return;
+        }
+
+        Component[] components =
+            ((BorderLayout) mainPanel.getLayout()).getLayoutComponent(
+                BorderLayout.NORTH
+            ) instanceof JPanel
+                ? ((JPanel) ((BorderLayout) mainPanel.getLayout())
+                    .getLayoutComponent(BorderLayout.NORTH)).getComponents()
+                : new Component[0];
+
+        for (Component component : components) {
+
+            if (component instanceof JLabel) {
+
+                JLabel label = (JLabel) component;
+
+                if ("pageTitle".equals(label.getName())) {
+                    label.setText(getSectionTitle(currentSection));
+                }
+
+                if ("pageSubtitle".equals(label.getName())) {
+                    label.setText(getSectionSubtitle(currentSection));
+                }
+            }
+
+            if (component instanceof JPanel) {
+
+                for (Component nested :
+                        ((JPanel) component).getComponents()) {
+
+                    if (nested instanceof JLabel) {
+
+                        JLabel label = (JLabel) nested;
+
+                        if ("pageTitle".equals(label.getName())) {
+                            label.setText(
+                                getSectionTitle(currentSection)
+                            );
+                        }
+
+                        if ("pageSubtitle".equals(label.getName())) {
+                            label.setText(
+                                getSectionSubtitle(currentSection)
+                            );
+                        }
+                    }
+                }
+            }
+        }
+
+        mainPanel.revalidate();
+        mainPanel.repaint();
+    }
+
+    private String getSectionTitle(String section) {
+
+        switch (section) {
+            case "history":
+                return "Transaction History";
+
+            case "advisor":
+                return "AI Energy Advisor";
+
+            case "support":
+                return "Platform Support";
+
+            case "profile":
+                return "My Profile";
+
+            default:
+                return "Energy Marketplace";
+        }
+    }
+
+    private String getSectionSubtitle(String section) {
+
+        switch (section) {
+            case "history":
+                return "Review your completed energy purchases";
+
+            case "advisor":
+                return "Get recommendations based on your energy needs";
+
+            case "support":
+                return "Get assistance with your SparkX account";
+
+            case "profile":
+                return "Manage your personal information and account";
+
+            default:
+                return "Discover and purchase renewable energy";
+        }
+    }
+
+    private String getUserInitial() {
+
+        String name = buyer.getFullName();
+
+        if (name == null || name.trim().isEmpty()) {
+            return "B";
+        }
+
+        return name.trim().substring(0, 1).toUpperCase();
+    }
+
+    // =========================================================
     // MARKETPLACE
+    // =========================================================
+
+    private JPanel createBuyerMarketplacePanel() {
+
+        JPanel page = createPagePanel();
+
+        page.setLayout(
+            new BorderLayout(0, 20)
+        );
+
+        JPanel overview = createBuyerOverviewPanel();
+
+        JPanel marketplace = createMarketplacePanel();
+
+        page.add(overview, BorderLayout.NORTH);
+        page.add(marketplace, BorderLayout.CENTER);
+
+        return page;
+    }
+
+    private JPanel createBuyerOverviewPanel() {
+
+        JPanel overview = new JPanel(
+            new BorderLayout(0, 14)
+        );
+
+        overview.setBackground(
+            SparkXTheme.background()
+        );
+
+        JLabel heading = createSectionHeading(
+            "Your Energy Overview"
+        );
+
+        overview.add(heading, BorderLayout.NORTH);
+
+        JPanel cards = new JPanel(
+            new GridLayout(1, 3, 16, 0)
+        );
+
+        cards.setBackground(
+            SparkXTheme.background()
+        );
+
+        cards.add(createInfoCard(
+            "Remaining Demand",
+            String.format(
+                "%.2f units",
+                buyer.getRequiredUnits()
+            ),
+            "ENERGY NEEDED"
+        ));
+
+        cards.add(createInfoCard(
+            "Maximum Price / Unit",
+            "Rs. " + String.format(
+                "%.2f",
+                buyer.getMaxPricePerUnit()
+            ),
+            "YOUR PRICE LIMIT"
+        ));
+
+        cards.add(createInfoCard(
+            "Total Spent",
+            "Rs. " + String.format(
+                "%.2f",
+                buyer.getTotalSpent()
+            ),
+            "PURCHASE HISTORY"
+        ));
+
+        overview.add(cards, BorderLayout.CENTER);
+
+        return overview;
+    }
+
     private JPanel createMarketplacePanel() {
 
-        JPanel marketplacePanel = new JPanel(
-            new BorderLayout(10, 10)
+        JPanel panel = createSurfacePanel();
+
+        panel.setLayout(
+            new BorderLayout(0, 15)
         );
 
-        marketplacePanel.setBackground(panelColor);
-
-        marketplacePanel.setBorder(
-            BorderFactory.createEmptyBorder(15, 15, 15, 15)
+        JPanel titlePanel = new JPanel(
+            new BorderLayout()
         );
 
-        JLabel titleLabel = new JLabel(
+        titlePanel.setBackground(
+            SparkXTheme.panel()
+        );
+
+        JLabel title = createSectionHeading(
             "Available Energy Offers"
         );
 
-        titleLabel.setFont(
-            new Font("Segoe UI", Font.BOLD, 18)
+        JLabel description = new JLabel(
+            "Browse active offers from energy producers"
         );
 
-        titleLabel.setForeground(blueColor);
-
-        marketplacePanel.add(
-            titleLabel,
-            BorderLayout.NORTH
+        description.setFont(
+            new Font("Segoe UI", Font.PLAIN, 12)
         );
+
+        description.setForeground(
+            SparkXTheme.muted()
+        );
+
+        JPanel titleText = new JPanel();
+
+        titleText.setBackground(
+            SparkXTheme.panel()
+        );
+
+        titleText.setLayout(
+            new BoxLayout(titleText, BoxLayout.Y_AXIS)
+        );
+
+        titleText.add(title);
+        titleText.add(Box.createVerticalStrut(4));
+        titleText.add(description);
+
+        titlePanel.add(titleText, BorderLayout.WEST);
 
         String[] columns = {
             "Offer ID",
@@ -584,71 +855,88 @@ public class BuyerDashboard extends JFrame {
         }
 
         offersTable = new JTable(model);
+
         styleTable(offersTable);
 
         offersTable.setSelectionMode(
             ListSelectionModel.SINGLE_SELECTION
         );
 
+        JScrollPane scrollPane = new JScrollPane(offersTable);
+
+        styleScrollPane(scrollPane);
+
+        JPanel bottomPanel = new JPanel(
+            new BorderLayout()
+        );
+
+        bottomPanel.setBackground(
+            SparkXTheme.panel()
+        );
+
+        JLabel offerCountLabel = new JLabel(
+            displayedOfferCount + " active offers available"
+        );
+
+        offerCountLabel.setFont(
+            new Font("Segoe UI", Font.PLAIN, 12)
+        );
+
+        offerCountLabel.setForeground(
+            SparkXTheme.muted()
+        );
+
+        JButton purchaseButton = createPrimaryButton(
+            "Purchase Selected Offer"
+        );
+
+        purchaseButton.addActionListener(
+            e -> purchaseSelectedOffer()
+        );
+
+        bottomPanel.add(offerCountLabel, BorderLayout.WEST);
+        bottomPanel.add(purchaseButton, BorderLayout.EAST);
+
         if (displayedOfferCount == 0) {
 
-            JLabel emptyLabel = new JLabel(
-                "No active energy offers are currently available."
+            JPanel emptyPanel = createEmptyState(
+                "No active energy offers",
+                "There are currently no available offers. Check again later."
             );
 
-            emptyLabel.setForeground(mutedColor);
-
-            emptyLabel.setHorizontalAlignment(
-                SwingConstants.CENTER
-            );
-
-            marketplacePanel.add(
-                emptyLabel,
-                BorderLayout.CENTER
-            );
+            panel.add(titlePanel, BorderLayout.NORTH);
+            panel.add(emptyPanel, BorderLayout.CENTER);
 
         } else {
 
-            JScrollPane scrollPane =
-                new JScrollPane(offersTable);
-
-            scrollPane.getViewport().setBackground(panelColor);
-
-            marketplacePanel.add(
-                scrollPane,
-                BorderLayout.CENTER
-            );
+            panel.add(titlePanel, BorderLayout.NORTH);
+            panel.add(scrollPane, BorderLayout.CENTER);
+            panel.add(bottomPanel, BorderLayout.SOUTH);
         }
 
-        return marketplacePanel;
+        return panel;
     }
 
+    // =========================================================
     // TRANSACTION HISTORY
+    // =========================================================
+
     private JPanel createTransactionHistoryPanel() {
 
-        JPanel historyPanel = new JPanel(
-            new BorderLayout(10, 10)
+        JPanel panel = createPagePanel();
+
+        panel.setLayout(
+            new BorderLayout()
         );
 
-        historyPanel.setBackground(panelColor);
+        JPanel surface = createSurfacePanel();
 
-        historyPanel.setBorder(
-            BorderFactory.createEmptyBorder(15, 15, 15, 15)
+        surface.setLayout(
+            new BorderLayout(0, 16)
         );
 
-        JLabel titleLabel = new JLabel(
+        JLabel title = createSectionHeading(
             "Your Purchase History"
-        );
-
-        titleLabel.setFont(
-            new Font("Segoe UI", Font.BOLD, 18)
-        );
-
-        titleLabel.setForeground(blueColor);
-
-        historyPanel.add(
-            titleLabel,
-            BorderLayout.NORTH
         );
 
         String[] columns = {
@@ -716,6 +1004,7 @@ public class BuyerDashboard extends JFrame {
         }
 
         JTable historyTable = new JTable(model);
+
         styleTable(historyTable);
 
         historyTable.setAutoResizeMode(
@@ -727,6 +1016,7 @@ public class BuyerDashboard extends JFrame {
         };
 
         for (int i = 0; i < columnWidths.length; i++) {
+
             historyTable.getColumnModel()
                 .getColumn(i)
                 .setPreferredWidth(columnWidths[i]);
@@ -736,28 +1026,24 @@ public class BuyerDashboard extends JFrame {
             "Total Transactions: " + buyerTransactionCount
         );
 
-        countLabel.setForeground(mutedColor);
-
         countLabel.setFont(
-            new Font("Segoe UI", Font.PLAIN, 13)
+            new Font("Segoe UI", Font.BOLD, 12)
         );
 
-        historyPanel.add(countLabel, BorderLayout.SOUTH);
+        countLabel.setForeground(
+            SparkXTheme.muted()
+        );
+
+        surface.add(title, BorderLayout.NORTH);
+        surface.add(countLabel, BorderLayout.SOUTH);
 
         if (buyerTransactionCount == 0) {
 
-            JLabel emptyLabel = new JLabel(
-                "You haven't made any purchases yet."
-            );
-
-            emptyLabel.setForeground(mutedColor);
-
-            emptyLabel.setHorizontalAlignment(
-                SwingConstants.CENTER
-            );
-
-            historyPanel.add(
-                emptyLabel,
+            surface.add(
+                createEmptyState(
+                    "No purchases yet",
+                    "Your completed energy purchases will appear here."
+                ),
                 BorderLayout.CENTER
             );
 
@@ -769,60 +1055,67 @@ public class BuyerDashboard extends JFrame {
                 JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED
             );
 
-            scrollPane.getViewport().setBackground(panelColor);
+            styleScrollPane(scrollPane);
 
-            historyPanel.add(
-                scrollPane,
-                BorderLayout.CENTER
-            );
+            surface.add(scrollPane, BorderLayout.CENTER);
         }
 
-        return historyPanel;
+        panel.add(surface, BorderLayout.CENTER);
+
+        return panel;
     }
 
+    // =========================================================
     // AI ENERGY ADVISOR
+    // =========================================================
+
     private JPanel createAdvisorPanel() {
 
-        JPanel advisorPanel = new JPanel(
-            new BorderLayout(12, 12)
+        JPanel page = createPagePanel();
+
+        page.setLayout(
+            new BorderLayout()
         );
 
-        advisorPanel.setBackground(panelColor);
+        JPanel advisorPanel = createSurfacePanel();
 
-        advisorPanel.setBorder(
-            BorderFactory.createEmptyBorder(20, 20, 20, 20)
+        advisorPanel.setLayout(
+            new BorderLayout(0, 18)
         );
 
-        JLabel heading = new JLabel(
+        JPanel headingPanel = new JPanel();
+
+        headingPanel.setBackground(
+            SparkXTheme.panel()
+        );
+
+        headingPanel.setLayout(
+            new BoxLayout(headingPanel, BoxLayout.Y_AXIS)
+        );
+
+        JLabel heading = createSectionHeading(
             "Your Personal Energy Advisor"
         );
 
-        heading.setFont(
-            new Font("Segoe UI", Font.BOLD, 20)
-        );
-
-        heading.setForeground(blueColor);
-
         JLabel description = new JLabel(
-            "<html>Get a practical offer recommendation based on "
-            + "your remaining demand, price limit and marketplace.</html>"
+            "Get a practical recommendation based on your demand, "
+            + "price limit and available marketplace offers."
         );
 
         description.setFont(
             new Font("Segoe UI", Font.PLAIN, 13)
         );
 
-        description.setForeground(mutedColor);
-
-        JPanel topPanel = new JPanel(
-            new BorderLayout(5, 8)
+        description.setForeground(
+            SparkXTheme.muted()
         );
 
-        topPanel.setBackground(panelColor);
-        topPanel.add(heading, BorderLayout.NORTH);
-        topPanel.add(description, BorderLayout.CENTER);
+        headingPanel.add(heading);
+        headingPanel.add(Box.createVerticalStrut(6));
+        headingPanel.add(description);
 
         advisorOutput = new JTextArea();
+
         advisorOutput.setEditable(false);
         advisorOutput.setLineWrap(true);
         advisorOutput.setWrapStyleWord(true);
@@ -831,37 +1124,41 @@ public class BuyerDashboard extends JFrame {
             new Font("Segoe UI", Font.PLAIN, 15)
         );
 
-        advisorOutput.setBackground(backgroundColor);
-        advisorOutput.setForeground(textColor);
+        advisorOutput.setBackground(
+            SparkXTheme.input()
+        );
+
+        advisorOutput.setForeground(
+            SparkXTheme.text()
+        );
+
+        advisorOutput.setCaretColor(
+            SparkXTheme.text()
+        );
 
         advisorOutput.setBorder(
-            BorderFactory.createEmptyBorder(15, 15, 15, 15)
+            BorderFactory.createEmptyBorder(
+                20, 20, 20, 20
+            )
         );
 
         advisorOutput.setText(
-            "Click the button below to find the most suitable "
-            + "energy offer for your remaining demand."
+            "Your recommendation will appear here.\n\n"
+            + "Select the button below to analyse your current "
+            + "energy demand and eligible marketplace offers."
         );
 
         JScrollPane outputScrollPane =
             new JScrollPane(advisorOutput);
 
-        outputScrollPane.getViewport().setBackground(
-            backgroundColor
-        );
+        styleScrollPane(outputScrollPane);
 
-        advisorButton = new RoundedButton(
+        advisorButton = createPrimaryButton(
             "Get Offer Recommendation"
         );
 
-        styleButton(advisorButton, blueColor, Color.WHITE);
-
-        advisorButton.setFont(
-            new Font("Segoe UI", Font.BOLD, 14)
-        );
-
         advisorButton.setPreferredSize(
-            new Dimension(230, 42)
+            new Dimension(235, 44)
         );
 
         advisorButton.addActionListener(
@@ -869,23 +1166,24 @@ public class BuyerDashboard extends JFrame {
         );
 
         JPanel bottomPanel = new JPanel(
-            new FlowLayout(FlowLayout.CENTER)
+            new FlowLayout(FlowLayout.LEFT, 0, 0)
         );
 
-        bottomPanel.setBackground(panelColor);
+        bottomPanel.setBackground(
+            SparkXTheme.panel()
+        );
+
         bottomPanel.add(advisorButton);
 
-        advisorPanel.add(topPanel, BorderLayout.NORTH);
-        advisorPanel.add(
-            outputScrollPane,
-            BorderLayout.CENTER
-        );
+        advisorPanel.add(headingPanel, BorderLayout.NORTH);
+        advisorPanel.add(outputScrollPane, BorderLayout.CENTER);
         advisorPanel.add(bottomPanel, BorderLayout.SOUTH);
 
-        return advisorPanel;
+        page.add(advisorPanel, BorderLayout.CENTER);
+
+        return page;
     }
 
-    // GENERATE BUYER ADVICE
     private void generateBuyerAdvice() {
 
         if (!buyer.isProfileConfigured()) {
@@ -1038,17 +1336,21 @@ public class BuyerDashboard extends JFrame {
                             recommendedUnits * price;
 
                         String advice =
-                            "Purchase "
+                            "Recommended Purchase\n\n"
+                            + "Purchase "
                             + String.format("%.2f", recommendedUnits)
                             + " units of "
                             + recommendedOffer.getSeller().getEnergySource()
                             + " energy from Offer #"
                             + recommendedOffer.getOfferId()
-                            + " at Rs. "
+                            + ".\n\nPrice per unit: Rs. "
                             + String.format("%.2f", price)
-                            + " per unit, for a total payment of Rs. "
+                            + "\nRecommended quantity: "
+                            + String.format("%.2f", recommendedUnits)
+                            + " units\nEstimated total: Rs. "
                             + String.format("%.2f", totalPayment)
-                            + ".";
+                            + "\n\nThis is an AI recommendation only. "
+                            + "No purchase has been made.";
 
                         advisorOutput.setText(advice);
                         advisorOutput.setCaretPosition(0);
@@ -1075,7 +1377,6 @@ public class BuyerDashboard extends JFrame {
         worker.execute();
     }
 
-    // BUILD BUYER PROMPT
     private String buildBuyerPrompt() {
 
         StringBuilder prompt = new StringBuilder();
@@ -1162,7 +1463,6 @@ public class BuyerDashboard extends JFrame {
         return prompt.toString();
     }
 
-    // EXTRACT AI FIELD
     private String extractAIField(
             String response,
             String key) {
@@ -1186,67 +1486,64 @@ public class BuyerDashboard extends JFrame {
         );
     }
 
-    // TABLE STYLING
-    private void styleTable(JTable table) {
+    // =========================================================
+    // PROFILE
+    // =========================================================
 
-        table.setBackground(panelColor);
-        table.setForeground(textColor);
-        table.setGridColor(new Color(57, 79, 91));
-        table.setRowHeight(30);
+    private JPanel createProfilePage() {
 
-        table.setFont(
-            new Font("Segoe UI", Font.PLAIN, 12)
+        JPanel page = createPagePanel();
+
+        page.setLayout(
+            new BorderLayout()
         );
 
-        table.setSelectionBackground(
-            new Color(35, 125, 139)
+        JPanel profilePanel = createProfilePanel();
+
+        JScrollPane scrollPane = new JScrollPane(
+            profilePanel,
+            JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+            JScrollPane.HORIZONTAL_SCROLLBAR_NEVER
         );
 
-        table.setSelectionForeground(Color.WHITE);
-        table.setFillsViewportHeight(true);
+        styleScrollPane(scrollPane);
 
-        table.getTableHeader().setBackground(
-            new Color(23, 43, 56)
-        );
+        page.add(scrollPane, BorderLayout.CENTER);
 
-        table.getTableHeader().setForeground(textColor);
-
-        table.getTableHeader().setFont(
-            new Font("Segoe UI", Font.BOLD, 12)
-        );
+        return page;
     }
 
-    // BUYER PROFILE
     private JPanel createProfilePanel() {
 
         JPanel outerPanel = new JPanel(
             new BorderLayout(0, 18)
         );
 
-        outerPanel.setBackground(backgroundColor);
-
-        // AVATAR SECTION
-        JPanel avatarPanel = new JPanel(
-            new BorderLayout(18, 10)
+        outerPanel.setBackground(
+            SparkXTheme.background()
         );
 
-        avatarPanel.setBackground(panelColor);
-
-        avatarPanel.setBorder(
-            BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(
-                    new Color(48, 76, 91)
-                ),
-                BorderFactory.createEmptyBorder(
-                    18, 22, 18, 22
-                )
+        outerPanel.setBorder(
+            BorderFactory.createEmptyBorder(
+                0, 0, 10, 0
             )
+        );
+
+        // AVATAR SECTION
+        JPanel avatarPanel = createSurfacePanel();
+
+        avatarPanel.setLayout(
+            new BorderLayout(20, 0)
         );
 
         JLabel avatarLabel = new JLabel();
 
         avatarLabel.setPreferredSize(
-            new Dimension(120, 120)
+            new Dimension(116, 116)
+        );
+
+        avatarLabel.setMinimumSize(
+            new Dimension(116, 116)
         );
 
         avatarLabel.setHorizontalAlignment(
@@ -1258,14 +1555,13 @@ public class BuyerDashboard extends JFrame {
         );
 
         avatarLabel.setOpaque(true);
-
         avatarLabel.setBackground(
-            new Color(31, 56, 70)
+            SparkXTheme.selection()
         );
 
         avatarLabel.setBorder(
             BorderFactory.createLineBorder(
-                new Color(57, 79, 91), 2
+                SparkXTheme.border(), 2
             )
         );
 
@@ -1273,19 +1569,17 @@ public class BuyerDashboard extends JFrame {
 
         JPanel avatarInfo = new JPanel();
 
-        avatarInfo.setBackground(panelColor);
+        avatarInfo.setBackground(
+            SparkXTheme.panel()
+        );
 
         avatarInfo.setLayout(
             new BoxLayout(avatarInfo, BoxLayout.Y_AXIS)
         );
 
-        JLabel avatarHeading = new JLabel("Profile Picture");
-
-        avatarHeading.setFont(
-            new Font("Segoe UI", Font.BOLD, 18)
+        JLabel avatarHeading = createSectionHeading(
+            "Profile Picture"
         );
-
-        avatarHeading.setForeground(blueColor);
 
         JLabel avatarDescription = new JLabel(
             "Choose a built-in avatar or upload your own picture."
@@ -1295,28 +1589,20 @@ public class BuyerDashboard extends JFrame {
             new Font("Segoe UI", Font.PLAIN, 12)
         );
 
-        avatarDescription.setForeground(mutedColor);
+        avatarDescription.setForeground(
+            SparkXTheme.muted()
+        );
 
-        JButton selectAvatarButton =
-            new RoundedButton("Select Avatar");
-
-        styleButton(
-            selectAvatarButton,
-            blueColor,
-            Color.WHITE
+        JButton selectAvatarButton = createPrimaryButton(
+            "Select Avatar"
         );
 
         selectAvatarButton.addActionListener(
             e -> openAvatarGallery(avatarLabel)
         );
 
-        JButton uploadPictureButton =
-            new RoundedButton("Upload Picture");
-
-        styleButton(
-            uploadPictureButton,
-            new Color(31, 56, 70),
-            textColor
+        JButton uploadPictureButton = createSecondaryButton(
+            "Upload Picture"
         );
 
         uploadPictureButton.addActionListener(
@@ -1327,35 +1613,27 @@ public class BuyerDashboard extends JFrame {
             new FlowLayout(FlowLayout.LEFT, 10, 5)
         );
 
-        avatarButtons.setBackground(panelColor);
+        avatarButtons.setBackground(
+            SparkXTheme.panel()
+        );
+
         avatarButtons.add(selectAvatarButton);
         avatarButtons.add(uploadPictureButton);
 
         avatarInfo.add(avatarHeading);
         avatarInfo.add(Box.createVerticalStrut(7));
         avatarInfo.add(avatarDescription);
-        avatarInfo.add(Box.createVerticalStrut(12));
+        avatarInfo.add(Box.createVerticalStrut(14));
         avatarInfo.add(avatarButtons);
 
         avatarPanel.add(avatarLabel, BorderLayout.WEST);
         avatarPanel.add(avatarInfo, BorderLayout.CENTER);
 
-        // BUYER INFORMATION
-        JPanel detailsPanel = new JPanel(
-            new GridLayout(0, 2, 18, 14)
-        );
+        // BUYER DETAILS
+        JPanel detailsPanel = createSurfacePanel();
 
-        detailsPanel.setBackground(panelColor);
-
-        detailsPanel.setBorder(
-            BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(
-                    new Color(48, 76, 91)
-                ),
-                BorderFactory.createEmptyBorder(
-                    24, 28, 24, 28
-                )
-            )
+        detailsPanel.setLayout(
+            new GridLayout(0, 2, 14, 14)
         );
 
         addProfileDetail(
@@ -1393,43 +1671,161 @@ public class BuyerDashboard extends JFrame {
             )
         );
 
-        outerPanel.add(avatarPanel, BorderLayout.NORTH);
-        outerPanel.add(detailsPanel, BorderLayout.CENTER);
+        // ACCOUNT ACTIONS
+        JPanel accountPanel = createSurfacePanel();
 
-        // ACCOUNT DELETION SECTION
-        JPanel accountActionsPanel = new JPanel(
-            new FlowLayout(FlowLayout.CENTER, 10, 15)
+        accountPanel.setLayout(
+            new BorderLayout(10, 10)
         );
 
-        accountActionsPanel.setBackground(backgroundColor);
+        JLabel accountHeading = createSectionHeading(
+            "Account Management"
+        );
 
-        JButton deleteAccountButton =
-            new RoundedButton("Delete Account");
+        JLabel accountDescription = new JLabel(
+            "Permanently remove your SparkX account."
+        );
 
-        styleButton(
-            deleteAccountButton,
-            new Color(180, 55, 65),
-            Color.WHITE
+        accountDescription.setFont(
+            new Font("Segoe UI", Font.PLAIN, 12)
+        );
+
+        accountDescription.setForeground(
+            SparkXTheme.muted()
+        );
+
+        JPanel accountText = new JPanel();
+
+        accountText.setBackground(
+            SparkXTheme.panel()
+        );
+
+        accountText.setLayout(
+            new BoxLayout(accountText, BoxLayout.Y_AXIS)
+        );
+
+        accountText.add(accountHeading);
+        accountText.add(Box.createVerticalStrut(5));
+        accountText.add(accountDescription);
+
+        JButton deleteAccountButton = new JButton(
+            "Delete Account"
+        );
+
+        deleteAccountButton.setFont(
+            new Font("Segoe UI", Font.BOLD, 12)
+        );
+
+        deleteAccountButton.setBackground(
+            new Color(180, 55, 65)
+        );
+
+        deleteAccountButton.setForeground(Color.WHITE);
+        deleteAccountButton.setFocusPainted(false);
+        deleteAccountButton.setBorderPainted(false);
+        deleteAccountButton.setOpaque(true);
+
+        deleteAccountButton.setBorder(
+            BorderFactory.createEmptyBorder(
+                11, 18, 11, 18
+            )
+        );
+
+        deleteAccountButton.setCursor(
+            Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
         );
 
         deleteAccountButton.addActionListener(
             e -> deleteBuyerAccount()
         );
 
-        accountActionsPanel.add(deleteAccountButton);
+        accountPanel.add(accountText, BorderLayout.CENTER);
+        accountPanel.add(deleteAccountButton, BorderLayout.EAST);
 
-        outerPanel.add(
-            accountActionsPanel,
-            BorderLayout.SOUTH
+        JPanel content = new JPanel();
+
+        content.setBackground(
+            SparkXTheme.background()
         );
+
+        content.setLayout(
+            new BoxLayout(content, BoxLayout.Y_AXIS)
+        );
+
+        content.add(avatarPanel);
+        content.add(Box.createVerticalStrut(16));
+        content.add(detailsPanel);
+        content.add(Box.createVerticalStrut(16));
+        content.add(accountPanel);
+
+        outerPanel.add(content, BorderLayout.NORTH);
 
         return outerPanel;
     }
 
-    // PERMANENTLY DELETE BUYER ACCOUNT
+    private void addProfileDetail(
+            JPanel panel,
+            String heading,
+            String value) {
+
+        JPanel detail = new JPanel();
+
+        detail.setBackground(
+            SparkXTheme.panelLight()
+        );
+
+        detail.setLayout(
+            new BoxLayout(detail, BoxLayout.Y_AXIS)
+        );
+
+        detail.setBorder(
+            BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(
+                    SparkXTheme.border()
+                ),
+                BorderFactory.createEmptyBorder(
+                    13, 16, 13, 16
+                )
+            )
+        );
+
+        JLabel headingLabel = new JLabel(heading);
+
+        headingLabel.setFont(
+            new Font("Segoe UI", Font.PLAIN, 11)
+        );
+
+        headingLabel.setForeground(
+            SparkXTheme.muted()
+        );
+
+        JLabel valueLabel = new JLabel(
+            value == null || value.trim().isEmpty()
+                ? "Not configured"
+                : value
+        );
+
+        valueLabel.setFont(
+            new Font("Segoe UI", Font.BOLD, 14)
+        );
+
+        valueLabel.setForeground(
+            SparkXTheme.text()
+        );
+
+        detail.add(headingLabel);
+        detail.add(Box.createVerticalStrut(7));
+        detail.add(valueLabel);
+
+        panel.add(detail);
+    }
+
+    // =========================================================
+    // ACCOUNT DELETION
+    // =========================================================
+
     private void deleteBuyerAccount() {
 
-        // STEP 1: PASSWORD VERIFICATION
         JPasswordField passwordField = new JPasswordField(20);
 
         JPanel passwordPanel = new JPanel(
@@ -1473,7 +1869,6 @@ public class BuyerDashboard extends JFrame {
             Arrays.fill(enteredPassword, '\0');
         }
 
-        // STEP 2: CHECK PASSWORD
         if (!passwordCorrect) {
 
             JOptionPane.showMessageDialog(
@@ -1486,7 +1881,6 @@ public class BuyerDashboard extends JFrame {
             return;
         }
 
-        // STEP 3: FINAL CONFIRMATION
         int confirmation = JOptionPane.showConfirmDialog(
             this,
             "Are you absolutely sure you want to permanently delete "
@@ -1505,7 +1899,6 @@ public class BuyerDashboard extends JFrame {
             return;
         }
 
-        // STEP 4: REMOVE ACCOUNT AND RELATED RECORDS
         try {
 
             marketplaceData.removeUser(buyer);
@@ -1517,7 +1910,6 @@ public class BuyerDashboard extends JFrame {
                 JOptionPane.INFORMATION_MESSAGE
             );
 
-            // STEP 5: CLOSE DASHBOARD AND RETURN TO WELCOME SCREEN
             dispose();
 
             new WelcomeScreen(marketplaceData);
@@ -1534,53 +1926,10 @@ public class BuyerDashboard extends JFrame {
         }
     }
 
-    private void addProfileDetail(
-            JPanel panel,
-            String heading,
-            String value) {
+    // =========================================================
+    // AVATAR DISPLAY AND SELECTION
+    // =========================================================
 
-        JPanel detail = new JPanel();
-
-        detail.setBackground(new Color(31, 56, 70));
-
-        detail.setLayout(
-            new BoxLayout(detail, BoxLayout.Y_AXIS)
-        );
-
-        detail.setBorder(
-            BorderFactory.createEmptyBorder(
-                12, 15, 12, 15
-            )
-        );
-
-        JLabel headingLabel = new JLabel(heading);
-
-        headingLabel.setFont(
-            new Font("Segoe UI", Font.PLAIN, 12)
-        );
-
-        headingLabel.setForeground(mutedColor);
-
-        JLabel valueLabel = new JLabel(
-            value == null || value.trim().isEmpty()
-                ? "Not configured"
-                : value
-        );
-
-        valueLabel.setFont(
-            new Font("Segoe UI", Font.BOLD, 15)
-        );
-
-        valueLabel.setForeground(textColor);
-
-        detail.add(headingLabel);
-        detail.add(Box.createVerticalStrut(6));
-        detail.add(valueLabel);
-
-        panel.add(detail);
-    }
-
-    // DISPLAY SAVED AVATAR
     private void displayBuyerAvatar(JLabel label) {
 
         try {
@@ -1595,7 +1944,7 @@ public class BuyerDashboard extends JFrame {
 
                 label.setText("No Picture");
                 label.setIcon(null);
-                label.setForeground(mutedColor);
+                label.setForeground(SparkXTheme.muted());
                 return;
             }
 
@@ -1608,7 +1957,7 @@ public class BuyerDashboard extends JFrame {
 
                 label.setText("No Picture");
                 label.setIcon(null);
-                label.setForeground(mutedColor);
+                label.setForeground(SparkXTheme.muted());
                 return;
             }
 
@@ -1637,7 +1986,6 @@ public class BuyerDashboard extends JFrame {
         }
     }
 
-    // BUILT-IN AVATAR GALLERY
     private void openAvatarGallery(JLabel previewLabel) {
 
         File avatarDirectory = new File(
@@ -1687,7 +2035,9 @@ public class BuyerDashboard extends JFrame {
             new GridLayout(0, 5, 12, 12)
         );
 
-        galleryPanel.setBackground(backgroundColor);
+        galleryPanel.setBackground(
+            SparkXTheme.background()
+        );
 
         galleryPanel.setBorder(
             BorderFactory.createEmptyBorder(
@@ -1704,7 +2054,7 @@ public class BuyerDashboard extends JFrame {
         galleryDialog.setLayout(new BorderLayout());
 
         galleryDialog.getContentPane().setBackground(
-            backgroundColor
+            SparkXTheme.background()
         );
 
         for (File avatarFile : avatarFiles) {
@@ -1731,12 +2081,15 @@ public class BuyerDashboard extends JFrame {
                     new Dimension(105, 110)
                 );
 
-                avatarButton.setBackground(panelColor);
+                avatarButton.setBackground(
+                    SparkXTheme.panel()
+                );
+
                 avatarButton.setFocusPainted(false);
 
                 avatarButton.setBorder(
                     BorderFactory.createLineBorder(
-                        new Color(57, 79, 91), 2
+                        SparkXTheme.border(), 2
                     )
                 );
 
@@ -1760,9 +2113,7 @@ public class BuyerDashboard extends JFrame {
 
         JScrollPane scrollPane = new JScrollPane(galleryPanel);
 
-        scrollPane.setBorder(null);
-
-        scrollPane.getViewport().setBackground(backgroundColor);
+        styleScrollPane(scrollPane);
 
         galleryDialog.add(scrollPane, BorderLayout.CENTER);
         galleryDialog.setSize(650, 420);
@@ -1770,12 +2121,13 @@ public class BuyerDashboard extends JFrame {
         galleryDialog.setVisible(true);
     }
 
-    // UPLOAD PERSONAL PICTURE
     private void uploadBuyerAvatar(JLabel previewLabel) {
 
         JFileChooser chooser = new JFileChooser();
 
-        chooser.setDialogTitle("Choose Your Profile Picture");
+        chooser.setDialogTitle(
+            "Choose Your Profile Picture"
+        );
 
         chooser.setFileFilter(
             new FileNameExtensionFilter(
@@ -1822,7 +2174,10 @@ public class BuyerDashboard extends JFrame {
         }
     }
 
-    // AVATAR CROP DIALOG
+    // =========================================================
+    // AVATAR CROPPING
+    // =========================================================
+
     private void cropAndSaveBuyerAvatar(
             BufferedImage sourceImage,
             JLabel previewLabel) {
@@ -1833,10 +2188,12 @@ public class BuyerDashboard extends JFrame {
             true
         );
 
-        cropDialog.setLayout(new BorderLayout(10, 10));
+        cropDialog.setLayout(
+            new BorderLayout(10, 10)
+        );
 
         cropDialog.getContentPane().setBackground(
-            backgroundColor
+            SparkXTheme.background()
         );
 
         CropPanel cropPanel = new CropPanel(sourceImage);
@@ -1846,7 +2203,9 @@ public class BuyerDashboard extends JFrame {
             SwingConstants.CENTER
         );
 
-        previewHeading.setForeground(blueColor);
+        previewHeading.setForeground(
+            SparkXTheme.green()
+        );
 
         previewHeading.setFont(
             new Font("Segoe UI", Font.BOLD, 14)
@@ -1865,7 +2224,9 @@ public class BuyerDashboard extends JFrame {
             new BorderLayout(5, 10)
         );
 
-        previewPanel.setBackground(panelColor);
+        previewPanel.setBackground(
+            SparkXTheme.panel()
+        );
 
         previewPanel.setBorder(
             BorderFactory.createEmptyBorder(
@@ -1889,51 +2250,63 @@ public class BuyerDashboard extends JFrame {
             new FlowLayout(FlowLayout.CENTER, 20, 15)
         );
 
-        centerPanel.setBackground(backgroundColor);
+        centerPanel.setBackground(
+            SparkXTheme.background()
+        );
+
         centerPanel.add(cropPanel);
         centerPanel.add(previewPanel);
 
         JSlider zoomSlider = new JSlider(100, 300, 100);
 
-        zoomSlider.setBackground(backgroundColor);
-        zoomSlider.setForeground(textColor);
+        zoomSlider.setBackground(
+            SparkXTheme.background()
+        );
+
+        zoomSlider.setForeground(
+            SparkXTheme.text()
+        );
+
         zoomSlider.setMajorTickSpacing(50);
         zoomSlider.setMinorTickSpacing(25);
         zoomSlider.setPaintTicks(true);
         zoomSlider.setPaintLabels(true);
 
         zoomSlider.addChangeListener(e ->
-            cropPanel.setZoom(zoomSlider.getValue() / 100.0)
+            cropPanel.setZoom(
+                zoomSlider.getValue() / 100.0
+            )
         );
 
         JPanel zoomPanel = new JPanel(
             new BorderLayout(10, 5)
         );
 
-        zoomPanel.setBackground(backgroundColor);
+        zoomPanel.setBackground(
+            SparkXTheme.background()
+        );
 
         zoomPanel.setBorder(
-            BorderFactory.createEmptyBorder(5, 25, 5, 25)
+            BorderFactory.createEmptyBorder(
+                5, 25, 5, 25
+            )
         );
 
         JLabel zoomLabel = new JLabel("Zoom");
-        zoomLabel.setForeground(textColor);
+
+        zoomLabel.setForeground(
+            SparkXTheme.text()
+        );
 
         zoomPanel.add(zoomLabel, BorderLayout.NORTH);
         zoomPanel.add(zoomSlider, BorderLayout.CENTER);
 
-        JButton confirmButton =
-            new RoundedButton("Use This Picture");
+        JButton confirmButton = createPrimaryButton(
+            "Use This Picture"
+        );
 
-        styleButton(confirmButton, blueColor, Color.WHITE);
-
-        JButton cancelButton =
-            new RoundedButton("Cancel");
-
-        styleButton(
-            cancelButton,
-            new Color(31, 56, 70),
-            textColor
+        JButton cancelButton = createSecondaryButton(
+            "Cancel"
         );
 
         confirmButton.addActionListener(e -> {
@@ -1958,13 +2331,20 @@ public class BuyerDashboard extends JFrame {
             new FlowLayout(FlowLayout.CENTER, 12, 12)
         );
 
-        buttonPanel.setBackground(backgroundColor);
+        buttonPanel.setBackground(
+            SparkXTheme.background()
+        );
+
         buttonPanel.add(confirmButton);
         buttonPanel.add(cancelButton);
 
-        JPanel bottomPanel = new JPanel(new BorderLayout());
+        JPanel bottomPanel = new JPanel(
+            new BorderLayout()
+        );
 
-        bottomPanel.setBackground(backgroundColor);
+        bottomPanel.setBackground(
+            SparkXTheme.background()
+        );
 
         bottomPanel.add(zoomPanel, BorderLayout.CENTER);
         bottomPanel.add(buttonPanel, BorderLayout.SOUTH);
@@ -1978,7 +2358,6 @@ public class BuyerDashboard extends JFrame {
         cropDialog.setVisible(true);
     }
 
-    // SAVE AVATAR
     private boolean saveBuyerAvatar(
             BufferedImage image,
             JLabel previewLabel) {
@@ -2067,7 +2446,10 @@ public class BuyerDashboard extends JFrame {
         }
     }
 
-    // PURCHASE SELECTED OFFER
+    // =========================================================
+    // PURCHASE PROCESSING
+    // =========================================================
+
     private void purchaseSelectedOffer() {
 
         if (!buyer.isProfileConfigured()) {
@@ -2251,101 +2633,363 @@ public class BuyerDashboard extends JFrame {
         }
     }
 
-    // INFORMATION CARD
-    private JPanel createInfoCard(
-            String title,
-            String value) {
+    // =========================================================
+    // SHARED UI COMPONENTS
+    // =========================================================
 
-        JPanel card = new JPanel(
-            new BorderLayout(0, 0)
+    private JPanel createPagePanel() {
+
+        JPanel panel = new JPanel(
+            new BorderLayout()
         );
 
-        card.setBackground(panelColor);
-        card.setOpaque(true);
+        panel.setBackground(
+            SparkXTheme.background()
+        );
+
+        panel.setBorder(
+            BorderFactory.createEmptyBorder(
+                8, 32, 30, 32
+            )
+        );
+
+        return panel;
+    }
+
+    private JPanel createSurfacePanel() {
+
+        JPanel panel = new JPanel();
+
+        panel.setBackground(
+            SparkXTheme.panel()
+        );
+
+        panel.setBorder(
+            BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(
+                    SparkXTheme.border()
+                ),
+                BorderFactory.createEmptyBorder(
+                    20, 22, 20, 22
+                )
+            )
+        );
+
+        return panel;
+    }
+
+    private JLabel createSectionHeading(String text) {
+
+        JLabel label = new JLabel(text);
+
+        label.setFont(
+            new Font("Segoe UI", Font.BOLD, 17)
+        );
+
+        label.setForeground(
+            SparkXTheme.text()
+        );
+
+        return label;
+    }
+
+    private JButton createPrimaryButton(String text) {
+
+        JButton button = new RoundedButton(text);
+
+        button.setFont(
+            new Font("Segoe UI", Font.BOLD, 12)
+        );
+
+        button.setBackground(
+            SparkXTheme.green()
+        );
+
+        button.setForeground(
+            SparkXTheme.buttonText()
+        );
+
+        button.setFocusPainted(false);
+        button.setBorderPainted(false);
+        button.setOpaque(false);
+
+        button.setBorder(
+            BorderFactory.createEmptyBorder(
+                11, 19, 11, 19
+            )
+        );
+
+        button.setCursor(
+            Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+        );
+
+        return button;
+    }
+
+    private JButton createSecondaryButton(String text) {
+
+        JButton button = new RoundedButton(text);
+
+        button.setFont(
+            new Font("Segoe UI", Font.BOLD, 12)
+        );
+
+        button.setBackground(
+            SparkXTheme.panelLight()
+        );
+
+        button.setForeground(
+            SparkXTheme.text()
+        );
+
+        button.setFocusPainted(false);
+        button.setBorderPainted(false);
+        button.setOpaque(false);
+
+        button.setBorder(
+            BorderFactory.createEmptyBorder(
+                11, 19, 11, 19
+            )
+        );
+
+        button.setCursor(
+            Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+        );
+
+        return button;
+    }
+
+    private JPanel createInfoCard(
+            String title,
+            String value,
+            String description) {
+
+        JPanel card = new JPanel(
+            new BorderLayout(0, 12)
+        );
+
+        card.setBackground(
+            SparkXTheme.panel()
+        );
 
         card.setBorder(
             BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(
-                    new Color(48, 76, 91), 1
+                    SparkXTheme.border()
                 ),
-                BorderFactory.createEmptyBorder(0, 0, 0, 0)
+                BorderFactory.createEmptyBorder(
+                    17, 19, 17, 19
+                )
             )
         );
 
-        JPanel accentBar = new JPanel();
-
-        accentBar.setBackground(blueColor);
-
-        accentBar.setPreferredSize(
-            new Dimension(5, 1)
+        JPanel top = new JPanel(
+            new BorderLayout()
         );
 
-        accentBar.setOpaque(true);
-
-        card.add(accentBar, BorderLayout.WEST);
-
-        JPanel content = new JPanel(
-            new GridLayout(2, 1, 0, 8)
+        top.setBackground(
+            SparkXTheme.panel()
         );
 
-        content.setBackground(panelColor);
-        content.setOpaque(true);
-
-        content.setBorder(
-            BorderFactory.createEmptyBorder(
-                14, 8, 14, 8
-            )
-        );
-
-        JLabel titleLabel = new JLabel(
-            title,
-            SwingConstants.CENTER
-        );
+        JLabel titleLabel = new JLabel(title);
 
         titleLabel.setFont(
             new Font("Segoe UI", Font.BOLD, 12)
         );
 
-        titleLabel.setForeground(mutedColor);
-
-        JLabel valueLabel = new JLabel(
-            value,
-            SwingConstants.CENTER
+        titleLabel.setForeground(
+            SparkXTheme.muted()
         );
+
+        JLabel accent = new JLabel("●");
+
+        accent.setFont(
+            new Font("Segoe UI", Font.BOLD, 12)
+        );
+
+        accent.setForeground(
+            SparkXTheme.green()
+        );
+
+        top.add(titleLabel, BorderLayout.WEST);
+        top.add(accent, BorderLayout.EAST);
+
+        JLabel valueLabel = new JLabel(value);
 
         valueLabel.setFont(
-            new Font("Segoe UI", Font.BOLD, 23)
+            new Font("Segoe UI", Font.BOLD, 24)
         );
 
-        valueLabel.setForeground(blueColor);
-
-        content.add(titleLabel);
-        content.add(valueLabel);
-
-        card.add(content, BorderLayout.CENTER);
-
-        card.setPreferredSize(
-            new Dimension(300, 105)
+        valueLabel.setForeground(
+            SparkXTheme.text()
         );
 
-        card.setMinimumSize(
-            new Dimension(180, 105)
+        JLabel descriptionLabel = new JLabel(description);
+
+        descriptionLabel.setFont(
+            new Font("Segoe UI", Font.BOLD, 9)
         );
+
+        descriptionLabel.setForeground(
+            SparkXTheme.green()
+        );
+
+        JPanel bottom = new JPanel();
+
+        bottom.setBackground(
+            SparkXTheme.panel()
+        );
+
+        bottom.setLayout(
+            new BoxLayout(bottom, BoxLayout.Y_AXIS)
+        );
+
+        bottom.add(valueLabel);
+        bottom.add(Box.createVerticalStrut(5));
+        bottom.add(descriptionLabel);
+
+        card.add(top, BorderLayout.NORTH);
+        card.add(bottom, BorderLayout.CENTER);
 
         return card;
     }
 
-    // PROFILE LABEL STYLING
-    private void styleProfileLabel(JLabel label) {
+    private JPanel createEmptyState(
+            String heading,
+            String description) {
 
-        label.setFont(
+        JPanel panel = new JPanel(
+            new GridBagLayout()
+        );
+
+        panel.setBackground(
+            SparkXTheme.panel()
+        );
+
+        JPanel content = new JPanel();
+
+        content.setBackground(
+            SparkXTheme.panel()
+        );
+
+        content.setLayout(
+            new BoxLayout(content, BoxLayout.Y_AXIS)
+        );
+
+        JLabel title = new JLabel(heading);
+
+        title.setFont(
+            new Font("Segoe UI", Font.BOLD, 17)
+        );
+
+        title.setForeground(
+            SparkXTheme.text()
+        );
+
+        title.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JLabel detail = new JLabel(description);
+
+        detail.setFont(
             new Font("Segoe UI", Font.PLAIN, 12)
         );
 
-        label.setForeground(textColor);
+        detail.setForeground(
+            SparkXTheme.muted()
+        );
+
+        detail.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        content.add(title);
+        content.add(Box.createVerticalStrut(8));
+        content.add(detail);
+
+        panel.add(content);
+
+        return panel;
     }
 
+    private void styleTable(JTable table) {
+
+        table.setBackground(
+            SparkXTheme.panel()
+        );
+
+        table.setForeground(
+            SparkXTheme.text()
+        );
+
+        table.setGridColor(
+            SparkXTheme.border()
+        );
+
+        table.setRowHeight(38);
+
+        table.setFont(
+            new Font("Segoe UI", Font.PLAIN, 12)
+        );
+
+        table.setSelectionBackground(
+            SparkXTheme.selection()
+        );
+
+        table.setSelectionForeground(
+            SparkXTheme.text()
+        );
+
+        table.setFillsViewportHeight(true);
+        table.setShowVerticalLines(false);
+        table.setShowHorizontalLines(true);
+
+        table.setIntercellSpacing(
+            new Dimension(0, 1)
+        );
+
+        table.getTableHeader().setBackground(
+            SparkXTheme.panelLight()
+        );
+
+        table.getTableHeader().setForeground(
+            SparkXTheme.muted()
+        );
+
+        table.getTableHeader().setFont(
+            new Font("Segoe UI", Font.BOLD, 11)
+        );
+
+        table.getTableHeader().setPreferredSize(
+            new Dimension(0, 42)
+        );
+
+        table.getTableHeader().setBorder(
+            BorderFactory.createMatteBorder(
+                0, 0, 1, 0,
+                SparkXTheme.border()
+            )
+        );
+    }
+
+    private void styleScrollPane(JScrollPane scrollPane) {
+
+        scrollPane.setBorder(
+            BorderFactory.createLineBorder(
+                SparkXTheme.border()
+            )
+        );
+
+        scrollPane.getViewport().setBackground(
+            SparkXTheme.panel()
+        );
+
+        scrollPane.setBackground(
+            SparkXTheme.panel()
+        );
+    }
+
+    // =========================================================
     // IMAGE CROP COMPONENT
+    // =========================================================
+
     private class CropPanel extends JPanel {
 
         private static final long serialVersionUID = 1L;
@@ -2369,13 +3013,19 @@ public class BuyerDashboard extends JFrame {
 
             this.sourceImage = sourceImage;
 
-            setPreferredSize(new Dimension(340, 340));
-            setMinimumSize(new Dimension(340, 340));
+            setPreferredSize(
+                new Dimension(340, 340)
+            );
+
+            setMinimumSize(
+                new Dimension(340, 340)
+            );
+
             setBackground(Color.BLACK);
 
             setBorder(
                 BorderFactory.createLineBorder(
-                    new Color(57, 79, 91), 2
+                    SparkXTheme.border(), 2
                 )
             );
 
@@ -2401,6 +3051,7 @@ public class BuyerDashboard extends JFrame {
                     previousMouseY = e.getY();
 
                     clampImagePosition();
+
                     repaint();
                     updatePreview();
                 }
@@ -2467,6 +3118,7 @@ public class BuyerDashboard extends JFrame {
             imageY = centerY - imagePointY * drawHeight;
 
             clampImagePosition();
+
             repaint();
             updatePreview();
         }
@@ -2621,7 +3273,10 @@ public class BuyerDashboard extends JFrame {
         }
     }
 
+    // =========================================================
     // ROUNDED BUTTON
+    // =========================================================
+
     private static class RoundedButton extends JButton {
 
         private static final long serialVersionUID = 1L;
@@ -2674,8 +3329,8 @@ public class BuyerDashboard extends JFrame {
                 0,
                 getWidth(),
                 getHeight(),
-                22,
-                22
+                12,
+                12
             );
 
             g2.dispose();
