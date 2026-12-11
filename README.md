@@ -260,4 +260,4 @@ Data is stored locally on the machine running the application. It is not automat
 | Project Type | Academic Software Development Project |
 | Development Environment | Eclipse IDE |
 
-Developed to demonstrate object-oriented programming concepts, GUI development, application architecture, local data management, marketplace operations, and external AI API integration using Java.
+Developed to demonstrate object-oriented programming concepts, GUI development, application architecture, local data management, marketplace operations, and external AI API integration using Java Programming Language and OOP concepts.
